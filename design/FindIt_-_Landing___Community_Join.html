@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FindIt Portal - Landing &amp; Community Selection</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed": "#dae2fd",
+            "surface-tint": "#565e74",
+            "outline": "#76777d",
+            "tertiary-fixed": "#d8e2ff",
+            "inverse-on-surface": "#eaf1ff",
+            "secondary-container": "#82f5c1",
+            "on-secondary-fixed": "#002114",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed": "#001a42",
+            "surface-container": "#e5eeff",
+            "primary-fixed-dim": "#bec6e0",
+            "tertiary-container": "#001a42",
+            "surface": "#f8f9ff",
+            "on-primary-container": "#7c839b",
+            "on-primary-fixed-variant": "#3f465c",
+            "primary": "#000000",
+            "on-surface": "#0b1c30",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed-variant": "#004395",
+            "secondary": "#006c4a",
+            "on-primary-fixed": "#131b2e",
+            "secondary-fixed-dim": "#68dba9",
+            "tertiary-fixed-dim": "#adc6ff",
+            "surface-container-low": "#eff4ff",
+            "surface-container-high": "#dce9ff",
+            "surface-variant": "#d3e4fe",
+            "primary-container": "#131b2e",
+            "outline-variant": "#c6c6cd",
+            "surface-bright": "#f8f9ff",
+            "inverse-surface": "#213145",
+            "on-surface-variant": "#45464d",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#000000",
+            "on-tertiary-container": "#3980f4",
+            "on-background": "#0b1c30",
+            "on-secondary-container": "#00714e",
+            "on-secondary-fixed-variant": "#005137",
+            "secondary-fixed": "#85f8c4",
+            "on-error": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#cbdbf5",
+            "inverse-primary": "#bec6e0",
+            "background": "#f8f9ff",
+            "surface-container-highest": "#d3e4fe",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased selection:bg-primary-container selection:text-on-primary">
+<!-- TopAppBar Component (Desktop and generic header shell) -->
+<header class="w-full bg-surface dark:bg-inverse-surface shadow-sm dark:shadow-none sticky top-0 z-50">
+<div class="flex justify-between items-center w-full px-space-md py-space-sm max-w-7xl mx-auto">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary text-3xl">hub</span>
+<span class="text-headline-sm font-headline-sm font-bold text-primary dark:text-inverse-primary">FindIt Portal</span>
+</div>
+<nav class="hidden md:flex items-center gap-space-lg">
+<a class="text-label-md font-label-md text-primary font-bold hover:text-on-surface" href="#">Overview</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface" href="#">Communities</a>
+<a class="text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-on-surface" href="#">Partner Login</a>
+</nav>
+<div class="flex items-center gap-space-md">
+<button class="bg-primary text-on-primary px-space-md py-space-sm rounded-lg text-label-md font-label-md hover:opacity-90 active:scale-98 transition-all duration-200">
+          Sign In
+        </button>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="max-w-7xl mx-auto px-space-md md:px-margin py-space-xl flex flex-col gap-space-xl">
+<!-- Hero Section -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center bg-surface-container-lowest p-space-xl rounded-xl shadow-sm border border-outline-variant/20">
+<div class="lg:col-span-7 flex flex-col gap-space-lg">
+<div class="inline-flex items-center gap-space-xs bg-primary-container/10 text-primary-container px-space-md py-space-xs rounded-full w-fit">
+<span class="material-symbols-outlined text-sm">verified</span>
+<span class="text-label-md font-label-md">Trusted Campus Lost &amp; Found Ecosystem</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">
+          Recover your campus belongings with verified security.
+        </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">
+          FindIt is the official institutional platform connecting students, faculty, and campus security to reunite lost property safely and efficiently within verified campus networks.
+        </p>
+<!-- Domain Verification Input Form -->
+<div class="bg-surface-container-low p-space-md rounded-xl flex flex-col sm:flex-row gap-space-md mt-space-sm border border-outline-variant/30">
+<div class="relative flex-grow">
+<span class="absolute inset-y-0 left-0 pl-space-md flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined">mail</span>
+</span>
+<input class="w-full pl-12 pr-space-md py-space-md bg-surface border border-outline-variant rounded-lg text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary text-body-md" placeholder="Enter your university email (e.g. .edu)" type="email"/>
+</div>
+<button class="bg-primary text-on-primary px-space-xl py-space-md rounded-lg text-label-lg font-label-lg hover:opacity-90 active:scale-98 transition-all duration-200 flex items-center justify-center gap-space-sm whitespace-nowrap">
+<span>Join Community</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+<span class="text-label-sm text-outline">🔒 Verified institutional domains only. Secure single sign-on supported.</span>
+</div>
+<div class="lg:col-span-5 relative flex justify-center">
+<div class="w-full h-80 lg:h-96 rounded-xl overflow-hidden shadow-lg relative bg-surface-container">
+<div class="absolute inset-0 bg-cover bg-center" data-alt="A modern and secure campus quad with students walking among contemporary brick buildings under bright, clear daylight, styled in a clean corporate aesthetic with deep navy and white accents." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDm1od7uNOZJ3X1c4ApUMf1kRjH-7kHxMKZxbXNLubeQZtsH19OSv4zhQ9KdbN8CV9nLn7KnrScj1iPkUGAE2duaYIRKFfhOPzplm2oukDmC1UO9qsAFsMXdnGMpDjj3fHi2jmcbYyuYucpLUpmFnFvBjstnTcXS61hoESHQOK-3b2ILayTR0VPqJSPIyY4-NjNex1b7P8v3zNc0dUo07Y2PZGlnEmRC6NwGJ3QuY5C')"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 via-transparent to-transparent flex flex-col justify-end p-space-lg text-inverse-on-surface">
+<span class="text-label-sm uppercase tracking-wider text-secondary-container">Active Ecosystem</span>
+<h3 class="font-headline-sm text-headline-sm text-inverse-on-surface">Over 45+ Campuses Connected</h3>
+</div>
+</div>
+</div>
+</section>
+<!-- Active Stats Section -->
+<section class="grid grid-cols-1 sm:grid-cols-3 gap-space-md">
+<div class="bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/20 flex items-center gap-space-lg shadow-sm">
+<div class="p-space-md bg-primary-container text-on-primary-container rounded-xl">
+<span class="material-symbols-outlined text-3xl">check_circle</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface">14,250+</h3>
+<p class="text-body-sm text-on-surface-variant">Items Recovered Successfully</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/20 flex items-center gap-space-lg shadow-sm">
+<div class="p-space-md bg-secondary-container text-on-secondary-fixed rounded-xl">
+<span class="material-symbols-outlined text-3xl">school</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface">45+</h3>
+<p class="text-body-sm text-on-surface-variant">Active University Communities</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/20 flex items-center gap-space-lg shadow-sm">
+<div class="p-space-md bg-surface-container-high text-on-surface rounded-xl">
+<span class="material-symbols-outlined text-3xl">shield</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface">99.8%</h3>
+<p class="text-body-sm text-on-surface-variant">Verified Handoff Security Rate</p>
+</div>
+</div>
+</section>
+<!-- Featured Recent Returns -->
+<section class="flex flex-col gap-space-md">
+<div class="flex justify-between items-end">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Featured Recent Returns</h2>
+<p class="text-body-sm text-on-surface-variant">Real-time snapshots of items successfully reunited with their owners on campus.</p>
+</div>
+<a class="text-label-lg font-label-lg text-primary hover:underline flex items-center gap-space-xs" href="#">
+<span>View all items</span>
+<span class="material-symbols-outlined text-sm">chevron_right</span>
+</a>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant/20 shadow-sm flex flex-col">
+<div class="h-48 relative overflow-hidden bg-surface-container">
+<div class="absolute inset-0 bg-cover bg-center" data-alt="A premium wireless noise-canceling headphone rest on a clean wooden library table under soft indoor study lighting, corporate minimalist aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAceDhEBn_8xBNLNzBK5kpZBgC4Kc6w_nkSuL2n7oqBJL1c9T1YvGecIhAgofaX87L7wJsr8Ww9FZn84plt7HEoBCMfl3fT7XAY2RrzFgxl1LVae5NY2qE-XV9Ji2eLjlUxSnH5hgfhQg_OSV9XoII52CimCktFbGZVK4tHheDz1rRZoGKCLESBgLgeerO4haC_mREi7IgJqvTyDvWfuHw8iGQ3E8e3h0kd6EH0HAqc')"></div>
+<div class="absolute top-space-sm right-space-sm bg-secondary-container text-on-secondary-fixed px-space-sm py-space-xs rounded-full text-label-sm font-label-sm">
+              Recovered
+            </div>
+</div>
+<div class="p-space-md flex flex-col gap-space-sm flex-grow">
+<span class="text-label-sm text-outline">Science Library • 2 hours ago</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Wireless Noise-Canceling Headphones</h3>
+<p class="text-body-sm text-on-surface-variant line-clamp-2">Returned to owner after verification at the main campus security desk.</p>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant/20 shadow-sm flex flex-col">
+<div class="h-48 relative overflow-hidden bg-surface-container">
+<div class="absolute inset-0 bg-cover bg-center" data-alt="A sleek modern tablet computer displaying a digital textbook on a sleek study desk, clean high-contrast aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDqsH-z8_vDtRzwXR0cm-HIABwthHUhEIg1cnlvyLjy5987_MRuznqBS5oVciprxdOhi5r00ie2AZ2l47HOfcEujeANqeVZp2hqffl5n14X-jLSla3qi2P6Tcq388KPfcNOlHDpV218Cbyx2VSjSZ2gl-FVuthcNIi203nnyyt1HgP9PFYpAqhbMYfTtJpxjFIA6cuBDetNrKYNdm1AR2W4BZs__wArT5oIp6W9b8eY')"></div>
+<div class="absolute top-space-sm right-space-sm bg-secondary-container text-on-secondary-fixed px-space-sm py-space-xs rounded-full text-label-sm font-label-sm">
+              Recovered
+            </div>
+</div>
+<div class="p-space-md flex flex-col gap-space-sm flex-grow">
+<span class="text-label-sm text-outline">Student Union • 5 hours ago</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Space-Gray Tablet Device</h3>
+<p class="text-body-sm text-on-surface-variant line-clamp-2">Secured by front desk staff and matched via institutional student ID.</p>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest rounded-xl overflow-hidden border border-outline-variant/20 shadow-sm flex flex-col">
+<div class="h-48 relative overflow-hidden bg-surface-container">
+<div class="absolute inset-0 bg-cover bg-center" data-alt="A sturdy leather backpack resting against a modern campus seating area, clean trustworthy corporate styling." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBUpxoWrHAo2FA3MDos90W1Ur8heYG6VFmWHHnsd-a3LeaNMkhoDomeAGPp6oImaaKVEMgpNrIFa-a3oa-11ES7usVZjg0BjHcPeH0C8aHeuzpsNz8R2K_UYJ39UKYFdZQ8Bv3IsGUUbV4ohHLjForTJgXUd7aROGJrlk81YMuc5W23Y8VMt12MxP24RlvgVInElAn55ysndUOyV7L6U2vLLIrm4nDBkyDo78EckR31')"></div>
+<div class="absolute top-space-sm right-space-sm bg-secondary-container text-on-secondary-fixed px-space-sm py-space-xs rounded-full text-label-sm font-label-sm">
+              Recovered
+            </div>
+</div>
+<div class="p-space-md flex flex-col gap-space-sm flex-grow">
+<span class="text-label-sm text-outline">Engineering Hall • Yesterday</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Canvas &amp; Leather Backpack</h3>
+<p class="text-body-sm text-on-surface-variant line-clamp-2">Reunited with engineering student following department report log.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Quick Sign-In / Institutional Partner Login Footer CTA -->
+<section class="bg-inverse-surface text-inverse-on-surface p-space-xl rounded-xl flex flex-col md:flex-row items-center justify-between gap-space-lg">
+<div class="flex flex-col gap-space-xs">
+<h2 class="font-headline-md text-headline-md text-inverse-on-surface">Are you a campus security partner or administrator?</h2>
+<p class="text-body-md text-inverse-primary">Sign in directly using your institutional SSO credentials to manage campus inventory.</p>
+</div>
+<div class="flex items-center gap-space-md flex-shrink-0">
+<button class="bg-surface text-on-surface px-space-xl py-space-md rounded-lg text-label-lg font-label-lg hover:bg-surface-container active:scale-98 transition-all duration-200">
+          Partner Portal Sign In
+        </button>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="w-full bg-surface dark:bg-inverse-surface border-t border-outline-variant/20 py-space-lg mt-space-xl">
+<div class="max-w-7xl mx-auto px-space-md flex flex-col sm:flex-row justify-between items-center gap-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary text-xl">hub</span>
+<span class="text-label-lg font-label-lg text-primary dark:text-inverse-primary font-bold">FindIt Portal</span>
+</div>
+<p class="text-body-sm text-on-surface-variant dark:text-surface-variant">© 2025 FindIt Systems Inc. Secure Campus Solutions.</p>
+<div class="flex gap-space-md text-body-sm text-on-surface-variant">
+<a class="hover:underline" href="#">Privacy Policy</a>
+<a class="hover:underline" href="#">Terms of Service</a>
+<a class="hover:underline" href="#">Support</a>
+</div>
+</div>
+</footer>
+</body></html>

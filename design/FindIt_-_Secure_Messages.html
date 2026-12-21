@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FindIt - Secure Messages | Campus Lost &amp; Found System</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#45464d",
+            "on-primary-fixed-variant": "#3f465c",
+            "secondary-container": "#82f5c1",
+            "tertiary-fixed": "#d8e2ff",
+            "inverse-on-surface": "#eaf1ff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed": "#001a42",
+            "on-tertiary-container": "#3980f4",
+            "on-secondary-fixed-variant": "#005137",
+            "surface-bright": "#f8f9ff",
+            "tertiary-fixed-dim": "#adc6ff",
+            "inverse-surface": "#213145",
+            "primary-container": "#131b2e",
+            "on-secondary-container": "#00714e",
+            "outline": "#76777d",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-container-low": "#eff4ff",
+            "surface-tint": "#565e74",
+            "background": "#f8f9ff",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#131b2e",
+            "primary": "#000000",
+            "primary-fixed": "#dae2fd",
+            "on-primary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface": "#f8f9ff",
+            "on-error-container": "#93000a",
+            "tertiary": "#000000",
+            "inverse-primary": "#bec6e0",
+            "tertiary-container": "#001a42",
+            "surface-dim": "#cbdbf5",
+            "on-tertiary": "#ffffff",
+            "on-background": "#0b1c30",
+            "on-tertiary-fixed-variant": "#004395",
+            "secondary": "#006c4a",
+            "error-container": "#ffdad6",
+            "surface-container-highest": "#d3e4fe",
+            "outline-variant": "#c6c6cd",
+            "on-primary-container": "#7c839b",
+            "surface-container-high": "#dce9ff",
+            "surface-variant": "#d3e4fe",
+            "surface-container": "#e5eeff",
+            "primary-fixed-dim": "#bec6e0",
+            "on-secondary-fixed": "#002114",
+            "secondary-fixed": "#85f8c4",
+            "on-surface": "#0b1c30",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased overflow-hidden h-screen flex">
+<aside class="bg-surface-container-low dark:bg-inverse-surface shadow-md dark:shadow-none flex flex-col w-64 h-screen p-space-md shrink-0 z-20">
+<div class="flex items-center gap-3 px-space-sm py-space-sm mb-space-lg">
+<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="shield_person">shield_person</span>
+</div>
+<div class="min-w-0">
+<p class="font-label-lg text-label-lg font-bold text-on-surface truncate">Admin Panel</p>
+<p class="font-label-md text-label-md text-on-surface-variant truncate">Campus Security</p>
+</div>
+</div>
+<nav aria-label="Main Navigation" class="flex flex-col gap-space-xs flex-1">
+<a class="flex items-center gap-3 px-space-md py-3 text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface active:scale-[0.98] transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-space-md py-3 bg-primary-container text-on-primary-container font-bold rounded-lg active:scale-[0.98] transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="inventory" style="font-variation-settings: 'FILL' 1;">inventory</span>
+<span class="font-label-md text-label-md">Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-space-md py-3 text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface active:scale-[0.98] transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="assessment">assessment</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+<a class="flex items-center gap-3 px-space-md py-3 text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface active:scale-[0.98] transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-label-md text-label-md">Settings</span>
+</a>
+</nav>
+<div class="mt-auto p-space-sm rounded-xl bg-surface-container text-on-surface">
+<div class="flex items-center gap-2 mb-1">
+<span class="material-symbols-outlined text-secondary text-lg" data-icon="verified_user">verified_user</span>
+<span class="font-label-md text-label-md font-bold text-on-surface">Relay Encryption</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">All campus communications are masked and logged for safety.</p>
+</div>
+</aside>
+<div class="flex-1 flex flex-col min-w-0 h-screen">
+<header class="bg-surface dark:bg-inverse-surface shadow-sm dark:shadow-none z-10 shrink-0">
+<div class="flex justify-between items-center w-full px-space-md py-space-sm max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="hub">hub</span>
+</div>
+<h1 class="text-headline-sm font-headline-sm font-bold text-primary dark:text-inverse-primary tracking-tight">FindIt Portal</h1>
+<span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-surface-container text-on-surface-variant">Secure Messages</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button aria-label="Notifications" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface active:scale-[0.98] transition-all duration-200 relative" type="button">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-secondary"></span>
+</button>
+<div class="h-6 w-px bg-outline-variant mx-1"></div>
+<div class="flex items-center gap-2 px-2 py-1 rounded-lg bg-surface-container-low">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-label-md text-label-md text-on-surface">Campus Relay Online</span>
+</div>
+</div>
+</div>
+</header>
+<main class="flex-1 flex min-h-0 max-w-7xl w-full mx-auto p-space-md gap-space-md overflow-hidden">
+<section class="w-96 flex flex-col bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden shrink-0">
+<div class="p-space-md bg-surface-container-lowest">
+<div class="flex items-center justify-between mb-space-sm">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Conversations</h2>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm font-bold">3 Unread</span>
+</div>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg" data-icon="search">search</span>
+<input class="w-full pl-10 pr-4 py-2 rounded-lg bg-surface-container-low border border-outline-variant font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary-container" id="conversation-search" placeholder="Search items or masked users..." type="text"/>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto px-space-sm pb-space-sm space-y-1" id="conversation-list">
+<button class="thread-item w-full text-left p-3 rounded-xl bg-surface-container transition-all duration-200 flex gap-3 items-start active:scale-[0.99]" data-thread-id="thread-1" type="button">
+<img class="w-12 h-12 rounded-lg object-cover shrink-0 bg-surface-container-high" data-alt="A sleek matte black pair of Sony WH-1000XM4 wireless over-ear headphones resting on a clean white studio desk under soft daylight, minimalist corporate campus aesthetic with crisp shadows and neutral slate tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZ0QtcQbeNvjT1JBtA2TdPACbPxcJYpes1uh048bC2_va2Vp8JKBQWroS1kfU9qHddBObQfZqW7qR22iY2-f_DpZFnWnjYapxqUsqHj97HM4xoHoYRnmj9ANL73kq7YY6kzU2wocvsGY8XC6UAR5Sagff9NRQIQ_y2yLYtmfNDNiMI2d8FA0cqzAZRelH3uMjsRjAeLfifxxzz2rh90cSdZHQuCRzx2vBE00iW5tfU"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<p class="font-label-lg text-label-lg font-bold text-on-surface truncate">Sony WH-1000XM4</p>
+<span class="font-label-sm text-label-sm text-on-surface-variant shrink-0">10:42 AM</span>
+</div>
+<p class="font-label-md text-label-md text-secondary font-medium truncate">Officer Miller (Campus Security)</p>
+<div class="flex items-center justify-between gap-2 mt-1">
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Handover confirmed for tomorrow at 2:00 PM.</p>
+<span class="w-5 h-5 rounded-full bg-secondary text-on-secondary font-label-sm text-label-sm flex items-center justify-center shrink-0">2</span>
+</div>
+</div>
+</button>
+<button class="thread-item w-full text-left p-3 rounded-xl hover:bg-surface-container-low transition-all duration-200 flex gap-3 items-start active:scale-[0.99]" data-thread-id="thread-2" type="button">
+<img class="w-12 h-12 rounded-lg object-cover shrink-0 bg-surface-container-high" data-alt="A silver 14-inch MacBook Pro laptop slightly open on a light wooden university library table, bright natural morning light, clean modern campus environment with soft slate and white color palette." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAYc-sYhgXgK4zbI3-iQHcYE0lZVlEu51c5pKOeqk5B2x4fM7a-PlGVnciLPU4nJ0YK7zDM1yETC_Li_MofHrS5xSOw2s72oFjLzaAiAsB-kUEEa-0UU7hpRXwLr1Bb2n6lkxVulCH11umgVGiOBMVaUpqYcPs7xq4-ZChR8WTauRSzVgusVcgQ1EJIOCWyffO2dKJ7DREGJ3i3W0PRAr3_NoVt-4KZnfqm-cwSA9oA"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<p class="font-label-lg text-label-lg font-bold text-on-surface truncate">MacBook Pro 14"</p>
+<span class="font-label-sm text-label-sm text-on-surface-variant shrink-0">Yesterday</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant truncate">Student_Aarav</p>
+<div class="flex items-center justify-between gap-2 mt-1">
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">I can verify the serial number at the desk.</p>
+<span class="w-5 h-5 rounded-full bg-secondary text-on-secondary font-label-sm text-label-sm flex items-center justify-center shrink-0">1</span>
+</div>
+</div>
+</button>
+<button class="thread-item w-full text-left p-3 rounded-xl hover:bg-surface-container-low transition-all duration-200 flex gap-3 items-start active:scale-[0.99]" data-thread-id="thread-3" type="button">
+<img class="w-12 h-12 rounded-lg object-cover shrink-0 bg-surface-container-high" data-alt="A stainless steel navy blue insulated water bottle standing upright on a clean concrete campus bench, soft diffused daylight, crisp minimalist photography with calm blue and white tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAXuRFQtEvnZ9HIHCmmSNOO2efH3XAJdqx8dLwLmMGT7BjaH_xHP-pPnBr158pVGLbc00jOxP5AAXWdh7nfu5yXIWa84N3bBlxvrRtHeQX7gqUighUbB5c_ef0Bknb2TdZFmpZdK7CRVGwjapj32IfAL3uBsDNsMuavO-a6atG1PO-ggg4aOmkCnCd4Jx2Wwa8MOiYLCYBkMNEFMNkPzTzH1It4CGeK73k1xSvNONc6"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<p class="font-label-lg text-label-lg font-bold text-on-surface truncate">Hydro Flask 32oz</p>
+<span class="font-label-sm text-label-sm text-on-surface-variant shrink-0">Mon</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant truncate">Faculty_Elena</p>
+<div class="flex items-center justify-between gap-2 mt-1">
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Thank you, picked it up from Science Hall.</p>
+</div>
+</div>
+</button>
+<button class="thread-item w-full text-left p-3 rounded-xl hover:bg-surface-container-low transition-all duration-200 flex gap-3 items-start active:scale-[0.99]" data-thread-id="thread-4" type="button">
+<img class="w-12 h-12 rounded-lg object-cover shrink-0 bg-surface-container-high" data-alt="A modern university student identification card in a clear protective lanyard sleeve resting on a white reception counter, high-key lighting, clean corporate aesthetic with navy and white accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCja-_KOxs870PiWwSJIHOJSAMupnu-ZibPWHy7qPkOtZnaOsnwC4THfaaxPwfElMuLwysDaScocd2Q51TmkEZAOGmrGSx6SFWRTsnEh3f26xYEg0e5JuIDvlUtmUvfbxsbWttPkZZsHyPjjP4JEbfbYoJLQZwM17TBnSUfJOi6zgZMIRGYdnIlpfk7ljtq8vzSkSFE6ZMrUIXQeu0FE-43bOHCz86dca0TSVooGIGy"/>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between gap-2">
+<p class="font-label-lg text-label-lg font-bold text-on-surface truncate">Campus ID Card #4491</p>
+<span class="font-label-sm text-label-sm text-on-surface-variant shrink-0">May 12</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant truncate">Student_Maya</p>
+<div class="flex items-center justify-between gap-2 mt-1">
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Logged at North Gate Security Booth.</p>
+</div>
+</div>
+</button>
+</div>
+</section>
+<section class="flex-1 flex flex-col bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden min-w-0">
+<div class="p-space-md bg-surface-container-lowest shadow-sm flex flex-wrap items-center justify-between gap-space-md shrink-0 z-10">
+<div class="flex items-center gap-3 min-w-0">
+<img class="w-12 h-12 rounded-lg object-cover shrink-0 bg-surface-container-high" data-alt="A sleek matte black pair of Sony WH-1000XM4 wireless over-ear headphones resting on a clean white studio desk under soft daylight, minimalist corporate campus aesthetic with crisp shadows and neutral slate tones." id="active-item-img" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCdW6Lv8avpyJkLenlDX5SIrs2C9vpj003tRYn2BM1xtOGm_UiJFd1fF8lxzoX_tMxRbBGf8gsf6m2QDdCImKpQkTRoBphHUcvNzwI-gpaWmMfJS6sUY8qoZxaYIPoRqtEFQMmE1dQuLuCx42o6CkUg54rJN_2MYjnpZLoCnswtLmnWcvk4lR3t-vDiZNs46sGGCDHRmMdIkj-gA7JE7-DhENA3zi3NizunvQ1gkwsd"/>
+<div class="min-w-0">
+<div class="flex items-center gap-2 flex-wrap">
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate" id="active-item-title">Sony WH-1000XM4</h2>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-bold">
+<span class="material-symbols-outlined text-sm" data-icon="lock">lock</span>
+                  Masked Connection Active
+                </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate" id="active-user-name">
+                Officer Miller (Campus Security) • Item #FND-2048 • Found at Library 3F
+              </p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-secondary transition-colors duration-200 active:scale-[0.98]" id="schedule-handover-btn" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="event_available">event_available</span>
+              Schedule Handover
+            </button>
+<button class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low transition-colors duration-200 active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="flag">flag</span>
+              Report
+            </button>
+<button class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant text-error font-label-lg text-label-lg hover:bg-error-container transition-colors duration-200 active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="block">block</span>
+              Block
+            </button>
+</div>
+</div>
+<div class="mx-space-md mt-space-md p-3 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-between gap-3 shrink-0" id="safety-banner">
+<div class="flex items-center gap-3 min-w-0">
+<span class="material-symbols-outlined text-on-tertiary-fixed-variant shrink-0" data-icon="shield">shield</span>
+<p class="font-body-sm text-body-sm">
+<strong class="font-semibold">Safe-Handover Guidance:</strong> Meet in public campus spaces or designated drop-off points during daylight. Never share personal phone numbers.
+            </p>
+</div>
+<button aria-label="Dismiss Safe-Handover Guidance" class="p-1 rounded-lg hover:bg-surface-container-high text-on-tertiary-fixed shrink-0 transition-colors" id="dismiss-banner-btn" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="close">close</span>
+</button>
+</div>
+<div class="flex-1 overflow-y-auto p-space-md space-y-4" id="chat-messages">
+<div class="flex justify-center">
+<span class="px-3 py-1 rounded-full bg-surface-container-low font-label-sm text-label-sm text-on-surface-variant">Today</span>
+</div>
+<div class="flex items-end gap-2.5 max-w-xl">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-base" data-icon="local_police">local_police</span>
+</div>
+<div class="bg-surface-container-low text-on-surface p-3.5 rounded-xl rounded-bl-sm">
+<p class="font-label-sm text-label-sm text-secondary font-semibold mb-1">Officer Miller (Campus Security)</p>
+<p class="font-body-sm text-body-sm">Hello! We logged a pair of Sony WH-1000XM4 headphones turned in from the 3rd floor Quiet Study area. Can you confirm the serial number or any distinguishing marks?</p>
+<span class="block font-label-sm text-label-sm text-on-surface-variant mt-1.5">10:15 AM</span>
+</div>
+</div>
+<div class="flex items-end justify-end gap-2.5 max-w-xl ml-auto">
+<div class="bg-primary-container text-on-primary p-3.5 rounded-xl rounded-br-sm">
+<p class="font-body-sm text-body-sm">Yes, there is a small silver scuff on the left earcup hinge, and the carrying case has a blue luggage tag attached inside.</p>
+<span class="block font-label-sm text-label-sm text-primary-fixed-dim mt-1.5 text-right">10:28 AM</span>
+</div>
+</div>
+<div class="mx-auto max-w-lg rounded-xl bg-secondary-container/40 p-4 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="event_available">event_available</span>
+</div>
+<div>
+<p class="font-label-lg text-label-lg font-bold text-on-secondary-fixed">Handover Scheduled: Student Union Desk, Tomorrow 2:00 PM</p>
+<p class="font-body-sm text-body-sm text-on-secondary-fixed-variant">Bring your Campus ID for verification at the main reception.</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary text-on-secondary font-label-sm text-label-sm font-bold shrink-0">Confirmed</span>
+</div>
+<div class="flex items-end gap-2.5 max-w-xl">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-base" data-icon="local_police">local_police</span>
+</div>
+<div class="bg-surface-container-low text-on-surface p-3.5 rounded-xl rounded-bl-sm">
+<p class="font-label-sm text-label-sm text-secondary font-semibold mb-1">Officer Miller (Campus Security)</p>
+<p class="font-body-sm text-body-sm">Handover confirmed for tomorrow at 2:00 PM. See you at the Student Union Desk.</p>
+<span class="block font-label-sm text-label-sm text-on-surface-variant mt-1.5">10:42 AM</span>
+</div>
+</div>
+</div>
+<form class="p-space-md bg-surface-container-low shrink-0" id="message-form">
+<div class="flex items-end gap-3 bg-surface-container-lowest rounded-xl p-2 border border-outline-variant focus-within:ring-2 focus-within:ring-primary-container">
+<button aria-label="Attach verification photo" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined" data-icon="add_photo_alternate">add_photo_alternate</span>
+</button>
+<textarea class="flex-1 resize-none border-0 bg-transparent py-2 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:ring-0" id="message-input" maxlength="1000" placeholder="Write a secure message..." rows="1"></textarea>
+<div class="flex items-center gap-3 pb-1 pr-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="char-counter">0 / 1,000</span>
+<button class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-secondary transition-colors duration-200 active:scale-[0.98]" type="submit">
+<span>Send</span>
+<span class="material-symbols-outlined text-lg" data-icon="send">send</span>
+</button>
+</div>
+</div>
+</form>
+</section>
+</main>
+</div>
+<script>
+    (function () {
+      const dismissBtn = document.getElementById('dismiss-banner-btn');
+      const safetyBanner = document.getElementById('safety-banner');
+      if (dismissBtn && safetyBanner) {
+        dismissBtn.addEventListener('click', () => {
+          safetyBanner.classList.add('hidden');
+        });
+      }
+
+      const messageInput = document.getElementById('message-input');
+      const charCounter = document.getElementById('char-counter');
+      const messageForm = document.getElementById('message-form');
+      const chatMessages = document.getElementById('chat-messages');
+
+      if (messageInput && charCounter) {
+        messageInput.addEventListener('input', () => {
+          const len = messageInput.value.length;
+          charCounter.textContent = `${len} / 1,000`;
+        });
+      }
+
+      if (messageForm && messageInput && chatMessages) {
+        messageForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const text = messageInput.value.trim();
+          if (!text) return;
+
+          const bubble = document.createElement('div');
+          bubble.className = 'flex items-end justify-end gap-2.5 max-w-xl ml-auto';
+          bubble.innerHTML = `
+            <div class="bg-primary-container text-on-primary p-3.5 rounded-xl rounded-br-sm">
+              <p class="font-body-sm text-body-sm"></p>
+              <span class="block font-label-sm text-label-sm text-primary-fixed-dim mt-1.5 text-right">Just now</span>
+            </div>
+          `;
+          bubble.querySelector('p').textContent = text;
+          chatMessages.appendChild(bubble);
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+
+          messageInput.value = '';
+          charCounter.textContent = '0 / 1,000';
+        });
+      }
+
+      const threadItems = document.querySelectorAll('.thread-item');
+      threadItems.forEach((item) => {
+        item.addEventListener('click', () => {
+          threadItems.forEach((el) => {
+            el.classList.remove('bg-surface-container');
+            el.classList.add('hover:bg-surface-container-low');
+          });
+          item.classList.add('bg-surface-container');
+          item.classList.remove('hover:bg-surface-container-low');
+        });
+      });
+    })();
+  </script>
+</body></html>

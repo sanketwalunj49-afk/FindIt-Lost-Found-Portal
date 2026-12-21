@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FindIt Portal - Home Feed</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed": "#dae2fd",
+            "surface-tint": "#565e74",
+            "outline": "#76777d",
+            "tertiary-fixed": "#d8e2ff",
+            "inverse-on-surface": "#eaf1ff",
+            "secondary-container": "#82f5c1",
+            "on-secondary-fixed": "#002114",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed": "#001a42",
+            "surface-container": "#e5eeff",
+            "primary-fixed-dim": "#bec6e0",
+            "tertiary-container": "#001a42",
+            "surface": "#f8f9ff",
+            "on-primary-container": "#7c839b",
+            "on-primary-fixed-variant": "#3f465c",
+            "primary": "#000000",
+            "on-surface": "#0b1c30",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed-variant": "#004395",
+            "secondary": "#006c4a",
+            "on-primary-fixed": "#131b2e",
+            "secondary-fixed-dim": "#68dba9",
+            "tertiary-fixed-dim": "#adc6ff",
+            "surface-container-low": "#eff4ff",
+            "surface-container-high": "#dce9ff",
+            "surface-variant": "#d3e4fe",
+            "primary-container": "#131b2e",
+            "outline-variant": "#c6c6cd",
+            "surface-bright": "#f8f9ff",
+            "inverse-surface": "#213145",
+            "on-surface-variant": "#45464d",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#000000",
+            "on-tertiary-container": "#3980f4",
+            "on-background": "#0b1c30",
+            "on-secondary-container": "#00714e",
+            "on-secondary-fixed-variant": "#005137",
+            "secondary-fixed": "#85f8c4",
+            "on-error": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#cbdbf5",
+            "inverse-primary": "#bec6e0",
+            "background": "#f8f9ff",
+            "surface-container-highest": "#d3e4fe",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased min-h-screen flex flex-col">
+<!-- TopAppBar Component -->
+<header class="bg-surface dark:bg-inverse-surface shadow-sm dark:shadow-none sticky top-0 z-50">
+<div class="flex justify-between items-center w-full px-space-md py-space-sm max-w-7xl mx-auto">
+<div class="flex items-center gap-space-md">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary text-2xl">hub</span>
+<span class="text-headline-sm font-headline-sm font-bold text-primary dark:text-inverse-primary">FindIt Portal</span>
+</div>
+<!-- Community Switcher -->
+<div class="hidden md:flex items-center gap-space-xs bg-surface-container px-space-md py-space-xs rounded-lg cursor-pointer hover:bg-surface-variant transition-all">
+<span class="material-symbols-outlined text-on-surface text-sm">apartment</span>
+<span class="text-label-md font-label-md text-on-surface font-bold">University Campus</span>
+<span class="material-symbols-outlined text-on-surface text-sm">expand_more</span>
+</div>
+<div class="flex items-center gap-space-md">
+<button class="flex items-center gap-space-xs text-on-surface-variant hover:text-on-surface px-space-sm py-space-xs rounded-lg transition-all">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center text-label-md font-bold">
+          AU
+        </div>
+</div>
+</div>
+</header>
+<div class="flex flex-1 max-w-7xl w-full mx-auto">
+<!-- SideNavBar Component (Desktop) -->
+<aside class="hidden md:flex flex-col w-64 h-[calc(100vh-4rem)] sticky top-16 p-space-md bg-surface-container-low dark:bg-inverse-surface shadow-md dark:shadow-none justify-between">
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-md mb-space-md p-space-sm bg-surface-container rounded-lg">
+<div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold">AD</div>
+<div>
+<div class="text-label-lg font-label-lg font-bold text-on-surface">Admin Panel</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Campus Security</div>
+</div>
+</div>
+<nav class="flex flex-col gap-space-xs">
+<!-- Active Nav Item -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm bg-primary-container text-on-primary-container font-bold rounded-lg text-label-md transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+            Dashboard
+          </a>
+<!-- Inactive Nav Items -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg text-label-md hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined">inventory</span>
+            Inventory
+          </a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg text-label-md hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined">assessment</span>
+            Reports
+          </a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg text-label-md hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined">settings</span>
+            Settings
+          </a>
+</nav>
+</div>
+<div class="p-space-md bg-surface-container-high rounded-xl">
+<div class="text-label-md font-bold text-on-surface mb-space-xs">Need Assistance?</div>
+<p class="text-body-sm text-on-surface-variant mb-space-sm">Contact campus lost & found desk.</p>
+<button class="w-full py-space-xs bg-primary text-on-primary rounded-lg text-label-md font-bold flex items-center justify-center gap-space-xs">
+<span class="material-symbols-outlined text-sm">support_agent</span> Help Desk
+        </button>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 p-space-md md:p-space-lg flex flex-col gap-space-lg max-w-full">
+<!-- Match Alerts Banner -->
+<div class="bg-surface-container-high border border-outline-variant p-space-md rounded-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-space-md shadow-sm">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined">bolt</span>
+</div>
+<div>
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Potential Match Found!</h2>
+<p class="text-body-sm text-on-surface-variant">Your lost "MacBook Pro M1" matches an item turned in at Student Union Drop-off.</p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm w-full md:w-auto">
+<button class="flex-1 md:flex-none px-space-md py-space-xs bg-secondary text-on-secondary rounded-lg text-label-md font-bold hover:opacity-90 transition-all">Review Match</button>
+<button class="px-space-sm py-space-xs text-on-surface-variant hover:text-on-surface text-label-md">Dismiss</button>
+</div>
+</div>
+<!-- Quick Action Buttons -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<button class="flex items-center justify-center gap-space-md p-space-md bg-primary text-on-primary rounded-xl hover:opacity-95 shadow-md transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined text-xl">add_circle</span>
+<span class="text-label-lg font-label-lg font-bold">Report Lost Item</span>
+</button>
+<button class="flex items-center justify-center gap-space-md p-space-md bg-secondary text-on-secondary rounded-xl hover:opacity-95 shadow-md transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined text-xl">check_circle</span>
+<span class="text-label-lg font-label-lg font-bold">Report Found Item</span>
+</button>
+</div>
+<!-- Search Bar & Filters Section -->
+<div class="bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-md">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-space-md text-outline">search</span>
+<input class="w-full pl-12 pr-space-md py-space-sm bg-surface border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary" placeholder="Search by item name, description, or serial number..." type="text"/>
+</div>
+<div class="flex flex-wrap items-center gap-space-sm">
+<span class="text-label-md text-on-surface-variant font-bold">Filters:</span>
+<select class="px-space-sm py-space-xs bg-surface border border-outline-variant rounded-lg text-label-md text-on-surface">
+<option>Category: All</option>
+<option>Electronics</option>
+<option>Apparel</option>
+<option>Documents & IDs</option>
+<option>Keys & Wallets</option>
+</select>
+<select class="px-space-sm py-space-xs bg-surface border border-outline-variant rounded-lg text-label-md text-on-surface">
+<option>Status: All</option>
+<option>Lost</option>
+<option>Found</option>
+<option>At Drop-off Point</option>
+</select>
+<select class="px-space-sm py-space-xs bg-surface border border-outline-variant rounded-lg text-label-md text-on-surface">
+<option>Date: Past 7 Days</option>
+<option>Past 24 Hours</option>
+<option>Past 30 Days</option>
+<option>All Time</option>
+</select>
+<select class="px-space-sm py-space-xs bg-surface border border-outline-variant rounded-lg text-label-md text-on-surface">
+<option>Location: All Campus</option>
+<option>Science Library</option>
+<option>Student Union</option>
+<option>Engineering Quad</option>
+<option>Athletics Center</option>
+</select>
+</div>
+</div>
+<!-- Grid of Recent Items -->
+<div class="flex flex-col gap-space-md">
+<div class="flex justify-between items-center">
+<h3 class="text-headline-md font-headline-md text-on-surface">Recent Items</h3>
+<span class="text-body-sm text-on-surface-variant">Showing 1-6 of 42 items</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-md">
+<!-- Item Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+<div>
+<div class="relative h-48 w-full bg-surface-container">
+<div class="bg-cover bg-center w-full h-full" data-alt="A detailed photograph of a sleek silver laptop resting on a wooden campus study table inside a brightly lit university library. Soft sunlight streams through large vertical windows, highlighting the metallic texture and modern aesthetic. The environment is calm, organized, and academic, capturing an authentic lost item context with crisp clarity." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuA3eRhye53luY5zJEbKOXWlBrkZp_VE3HePgPe-SIyM8q-cAbrJyHSBrVXhBI0I1NfwJTYdoTz9cLx1OaK9CEbgzN-jnViVP1GN2-W4f_5qk4JFGXKrFSmXAsqVZhNJ808lYgQ3AkOKY9LLuO4G0YdUVh7zjXHUpYoWC0w0yxlqFJS7S3bU4c2u8pgoIs2dM-t43I5-6DG8fqIpOrmkwDVEnX8zIu6FDDP4bJSYxoAr')"></div>
+<span class="absolute top-space-sm right-space-sm px-space-sm py-space-xs rounded-full text-label-sm font-bold bg-error-container text-on-error-container">Lost</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs">
+<span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Electronics</span>
+<h4 class="text-headline-sm font-headline-sm text-on-surface">MacBook Pro M1</h4>
+<p class="text-body-sm text-on-surface-variant line-clamp-2">Space gray with several programming stickers on the lid. Left near study desk 4B.</p>
+</div>
+</div>
+<div class="p-space-md pt-0 flex items-center justify-between border-t border-surface-container mt-space-sm">
+<span class="text-label-sm text-on-surface-variant">Science Library</span>
+<button class="px-space-sm py-space-xs bg-surface-container hover:bg-surface-variant rounded-lg text-label-md font-bold text-on-surface transition-all">View Details</button>
+</div>
+</div>
+<!-- Item Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+<div>
+<div class="relative h-48 w-full bg-surface-container">
+<div class="bg-cover bg-center w-full h-full" data-alt="A close-up photograph of a sleek black leather wallet resting on a clean white countertop inside a modern campus security office. Bright overhead lighting reflects off the fine leather grain. The background shows blurred campus bulletin boards and orderly filing cabinets, establishing a safe drop-off location context." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAFvaNaCj89SYZzGaMOqHmHHopWkJ5eiXrsyorYjFQob6NQ-2C2-yFG5PSVlrTwoXcYW99jdSu6GpHZcAuNS57JyR4l04JKttUAmUJ3NpE6K6OQnx_t9EL-2BGLEvNQpjgrGnoq3CvT0HBD2alrZjYdWRho9XfE0th7bGpdpFN007h2jsX5_DFYYP0BWov6hqeF4bNItE_RPRWYlR8ZdYcrbzll33iFKBloEUdCbw9a')"></div>
+<span class="absolute top-space-sm right-space-sm px-space-sm py-space-xs rounded-full text-label-sm font-bold bg-secondary-container text-on-secondary-container">At Drop-off Point</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs">
+<span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Keys & Wallets</span>
+<h4 class="text-headline-sm font-headline-sm text-on-surface">Black Leather Wallet</h4>
+<p class="text-body-sm text-on-surface-variant line-clamp-2">Contains campus ID and transit pass. Turned into Student Union desk.</p>
+</div>
+</div>
+<div class="p-space-md pt-0 flex items-center justify-between border-t border-surface-container mt-space-sm">
+<span class="text-label-sm text-on-surface-variant">Student Union Desk</span>
+<button class="px-space-sm py-space-xs bg-surface-container hover:bg-surface-variant rounded-lg text-label-md font-bold text-on-surface transition-all">Claim Item</button>
+</div>
+</div>
+<!-- Item Card 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+<div>
+<div class="relative h-48 w-full bg-surface-container">
+<div class="bg-cover bg-center w-full h-full" data-alt="A vibrant professional studio photograph of a durable navy blue Hydro Flask water bottle with colorful climbing stickers near the base. It is placed on a bright stone bench outdoors on a sunny campus quad under clean daylight, showing clear textures and high contrast." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC2aVRhZw8PQtBNVAHUjLtDqJ5xFuUyvI7SxTuvXcsAukLWfEnNwkJUZtJrB91tZkKMXNSLnajkaeGFzGzsssWqjmYtXPxJgCRnpcUR8kFxGxvqFq1TOFUvy-vOsmVWJoe6L5a5BH9gOuztqSBHkH5HQfVshYOaBDAGFHptTNHoBcFyJoX-w0VDeicOIphq3wdBTrx0k08Ut_9ipVxTn8BwlH7bjJ0JOI0HKyLT0dW4')"></div>
+<span class="absolute top-space-sm right-space-sm px-space-sm py-space-xs rounded-full text-label-sm font-bold bg-primary-fixed text-on-primary-fixed">Found</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs">
+<span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Personal Items</span>
+<h4 class="text-headline-sm font-headline-sm text-on-surface">Hydro Flask Water Bottle</h4>
+<p class="text-body-sm text-on-surface-variant line-clamp-2">Navy blue with various stickers. Found outside Engineering Lecture Hall.</p>
+</div>
+</div>
+<div class="p-space-md pt-0 flex items-center justify-between border-t border-surface-container mt-space-sm">
+<span class="text-label-sm text-on-surface-variant">Engineering Quad</span>
+<button class="px-space-sm py-space-xs bg-surface-container hover:bg-surface-variant rounded-lg text-label-md font-bold text-on-surface transition-all">View Details</button>
+</div>
+</div>
+<!-- Item Card 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+<div>
+<div class="relative h-48 w-full bg-surface-container">
+<div class="bg-cover bg-center w-full h-full" data-alt="A crisp detailed image of premium wireless over-ear headphones in matte silver finish resting neatly inside a protective hard carrying case on a bright minimalist desk surface. High key lighting and sharp focus emphasize the modern corporate tech aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBm6ohk_zOH-mzGCjhTzni2MejiLJCEpeoFKXWnbid6tgTwmE20WQ0AB8jDMj8UYXOdB9j23r5_xJyC3Ktx6-iqqSgOYVScMedyyvhZ1iotTxmgG9nj5JoSMIvKZPoEV1mx2h3FJgYs-F06zOPTS9OBQ_dBQ4lAfCcJVPiGK62Eu7-rT7i6lZ9U9onxzYjiudO32-10sqEjsme5oCa_GhV3O7AlAGCLQ2txwmQUoILY')"></div>
+<span class="absolute top-space-sm right-space-sm px-space-sm py-space-xs rounded-full text-label-sm font-bold bg-error-container text-on-error-container">Lost</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs">
+<span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Electronics</span>
+<h4 class="text-headline-sm font-headline-sm text-on-surface">Sony WH-1000XM4</h4>
+<p class="text-body-sm text-on-surface-variant line-clamp-2">Silver wireless headphones in black case. Missing near Business School auditorium.</p>
+</div>
+</div>
+<div class="p-space-md pt-0 flex items-center justify-between border-t border-surface-container mt-space-sm">
+<span class="text-label-sm text-on-surface-variant">Business School</span>
+<button class="px-space-sm py-space-xs bg-surface-container hover:bg-surface-variant rounded-lg text-label-md font-bold text-on-surface transition-all">View Details</button>
+</div>
+</div>
+<!-- Item Card 5 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+<div>
+<div class="relative h-48 w-full bg-surface-container">
+<div class="bg-cover bg-center w-full h-full" data-alt="A clean top-down photograph of a set of silver metal keys attached to a distinctive yellow lanyard bearing university logo branding. Placed on an immaculate white table surface under bright diffuse interior lighting." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuD594-Jm-A5fFpCnWQaVop_5WzyC9oMnrFnjXVQktpOcbMgA1K6dYLSejQqtkAs4XWqHT7Da7pOaRmuTuCDQTPnthDb2XiQIT_1YJ9S2QPwMf8aNXkJLYcvKYg4V6t4cRyjYWrKq_c5ViZGpbx_y52bVn9R-BQtScD0mDPmXTUPcIPFN_NqLOOEv_-bpfcF9krqJ16Ts_fcDFQ7n_o-G_mGcX3KxEcb3jSJwjeaXofu')"></div>
+<span class="absolute top-space-sm right-space-sm px-space-sm py-space-xs rounded-full text-label-sm font-bold bg-secondary-container text-on-secondary-container">At Drop-off Point</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs">
+<span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Keys & Wallets</span>
+<h4 class="text-headline-sm font-headline-sm text-on-surface">Dorm Room Keys</h4>
+<p class="text-body-sm text-on-surface-variant line-clamp-2">Attached to yellow university lanyard. Secured at Campus Housing Front Desk.</p>
+</div>
+</div>
+<div class="p-space-md pt-0 flex items-center justify-between border-t border-surface-container mt-space-sm">
+<span class="text-label-sm text-on-surface-variant">Housing Front Desk</span>
+<button class="px-space-sm py-space-xs bg-surface-container hover:bg-surface-variant rounded-lg text-label-md font-bold text-on-surface transition-all">Claim Item</button>
+</div>
+</div>
+<!-- Item Card 6 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+<div>
+<div class="relative h-48 w-full bg-surface-container">
+<div class="bg-cover bg-center w-full h-full" data-alt="A clear photo of a thick organic chemistry textbook with blue and white hardcover binding, resting vertically against a clean white wall on a wooden shelf in a sunlit university bookstore environment." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuB-aDh29YdO-RPJeBY9pyGN7OqZKCGvcW9Jsiwrp1irW60m_gtHH_f8PK4MR7w30OhbxhWkpfdsxH5ypHK-zLQZN6g2hLc_IKJNLvRT6dEDPltGdyjS6fRrvZrEcWXBhK6PRqGCjs573Rty8owOIkGUhgvbXFGV3qwfz_bfP_4aosBp-_dIf5RxO79zm_bwJLESelTl5fT9haEHlolH-qFp4yBHgblfEZ_3nkWIo9fS')"></div>
+<span class="absolute top-space-sm right-space-sm px-space-sm py-space-xs rounded-full text-label-sm font-bold bg-primary-fixed text-on-primary-fixed">Found</span>
+</div>
+<div class="p-space-md flex flex-col gap-space-xs">
+<span class="text-label-sm text-on-surface-variant uppercase tracking-wider">Documents & Books</span>
+<h4 class="text-headline-sm font-headline-sm text-on-surface">Organic Chemistry Textbook</h4>
+<p class="text-body-sm text-on-surface-variant line-clamp-2">Hardcover 8th edition with notes inside front cover. Found in Chem Lab 201.</p>
+</div>
+</div>
+<div class="p-space-md pt-0 flex items-center justify-between border-t border-surface-container mt-space-sm">
+<span class="text-label-sm text-on-surface-variant">Chemistry Building</span>
+<button class="px-space-sm py-space-xs bg-surface-container hover:bg-surface-variant rounded-lg text-label-md font-bold text-on-surface transition-all">View Details</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Pagination Component -->
+<div class="flex items-center justify-between py-space-md border-t border-outline-variant">
+<button class="flex items-center gap-space-xs px-space-md py-space-sm bg-surface-container hover:bg-surface-variant rounded-lg text-label-md font-bold text-on-surface transition-all disabled:opacity-50" disabled="">
+<span class="material-symbols-outlined text-sm">chevron_left</span> Previous
+        </button>
+<div class="hidden sm:flex items-center gap-space-xs">
+<button class="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center text-label-md font-bold">1</button>
+<button class="w-10 h-10 rounded-lg bg-surface-container hover:bg-surface-variant text-on-surface flex items-center justify-center text-label-md font-medium">2</button>
+<button class="w-10 h-10 rounded-lg bg-surface-container hover:bg-surface-variant text-on-surface flex items-center justify-center text-label-md font-medium">3</button>
+<span class="px-space-xs text-on-surface-variant">...</span>
+<button class="w-10 h-10 rounded-lg bg-surface-container hover:bg-surface-variant text-on-surface flex items-center justify-center text-label-md font-medium">7</button>
+</div>
+<button class="flex items-center gap-space-xs px-space-md py-space-sm bg-surface-container hover:bg-surface-variant rounded-lg text-label-md font-bold text-on-surface transition-all">
+          Next <span class="material-symbols-outlined text-sm">chevron_right</span>
+</button>
+</div>
+</main>
+</div>
+</body></html>

@@ -1,0 +1,6 @@
+{
+  "name": "FindIt — Lost & Found Portal",
+  "description": "A trusted, community-scoped lost-and-found platform with verified membership, privacy-preserving ownership claims, masked messaging, and admin moderation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

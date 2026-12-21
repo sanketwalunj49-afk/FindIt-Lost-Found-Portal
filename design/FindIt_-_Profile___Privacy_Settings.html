@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FindIt - Profile &amp; Privacy Settings</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#45464d",
+            "on-primary-fixed-variant": "#3f465c",
+            "secondary-container": "#82f5c1",
+            "tertiary-fixed": "#d8e2ff",
+            "inverse-on-surface": "#eaf1ff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed": "#001a42",
+            "on-tertiary-container": "#3980f4",
+            "on-secondary-fixed-variant": "#005137",
+            "surface-bright": "#f8f9ff",
+            "tertiary-fixed-dim": "#adc6ff",
+            "inverse-surface": "#213145",
+            "primary-container": "#131b2e",
+            "on-secondary-container": "#00714e",
+            "outline": "#76777d",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-container-low": "#eff4ff",
+            "surface-tint": "#565e74",
+            "background": "#f8f9ff",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#131b2e",
+            "primary": "#000000",
+            "primary-fixed": "#dae2fd",
+            "on-primary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface": "#f8f9ff",
+            "on-error-container": "#93000a",
+            "tertiary": "#000000",
+            "inverse-primary": "#bec6e0",
+            "tertiary-container": "#001a42",
+            "surface-dim": "#cbdbf5",
+            "on-tertiary": "#ffffff",
+            "on-background": "#0b1c30",
+            "on-tertiary-fixed-variant": "#004395",
+            "secondary": "#006c4a",
+            "error-container": "#ffdad6",
+            "surface-container-highest": "#d3e4fe",
+            "outline-variant": "#c6c6cd",
+            "on-primary-container": "#7c839b",
+            "surface-container-high": "#dce9ff",
+            "surface-variant": "#d3e4fe",
+            "surface-container": "#e5eeff",
+            "primary-fixed-dim": "#bec6e0",
+            "on-secondary-fixed": "#002114",
+            "secondary-fixed": "#85f8c4",
+            "on-surface": "#0b1c30",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen flex flex-col">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-30 w-full bg-surface dark:bg-inverse-surface shadow-sm dark:shadow-none">
+<div class="flex justify-between items-center w-full px-space-md py-space-sm max-w-7xl mx-auto">
+<div class="flex items-center gap-space-sm">
+<div class="flex items-center justify-center w-10 h-10 rounded-lg bg-primary-container text-on-primary">
+<span class="material-symbols-outlined">hub</span>
+</div>
+<span class="text-headline-sm font-headline-sm font-bold text-primary dark:text-inverse-primary tracking-tight">FindIt Portal</span>
+</div>
+<div class="flex items-center gap-space-md">
+<button aria-label="Notifications" class="relative p-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-secondary"></span>
+</button>
+<div class="flex items-center gap-space-sm pl-space-sm">
+<img alt="Aarav Sharma" class="w-9 h-9 rounded-full object-cover ring-2 ring-surface-container-highest" data-alt="A clean, modern corporate headshot portrait of a university student named Aarav Sharma wearing smart casual attire, smiling confidently against a soft neutral light-blue campus background. High-key natural lighting, crisp focus, trustworthy and approachable academic aesthetic matching a light-mode slate and navy UI palette." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCXDI7q0XrS7SMLjtaLBkaUteLnmA-mfyf5V2gGbyiPLtlncwRMFifnNRahbfXMqx8G09DSK7o8UihabaXlBBxyQjBqMRjne3X0TbLbSGxZGHFzZvfW5jLMzSur3pqUtEF0Ujfyl088EndVaUZ9u7LL-GHQAw_C-DnQup-FiPAWN_whqYb2n2e70nkatWfkZkakW5eH9ry8j--esyCLyFgEST-cAums4My01f6VyvA1"/>
+<div class="hidden md:flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface leading-tight">Aarav Sharma</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Student ID #20491</span>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Shell -->
+<div class="flex flex-1 max-w-7xl w-full mx-auto">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col w-64 h-[calc(100vh-3.5rem)] sticky top-14 p-space-md bg-surface-container-low dark:bg-inverse-surface shadow-md dark:shadow-none shrink-0">
+<div class="flex items-center gap-space-sm p-space-sm mb-space-lg rounded-xl bg-surface-container-lowest shadow-sm">
+<img alt="Admin User" class="w-10 h-10 rounded-lg object-cover" data-alt="A minimalist, professional avatar badge for Campus Security Admin Panel featuring a sleek navy and slate geometric shield emblem on a crisp white background. Clean corporate modern style, subtle ambient lighting, high contrast, designed for a trustworthy university lost and found portal." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDp_E5U1CSQdQtaaZjNWLiFsEkA5RRtHFBklTeP3SsSTp5i336T8Z9kdVtoxvRQlCg6H8_ymkVw8w0qNivf26O4_weHzrDcKoGI-NjZapQEI6F2T4j8t55oV4ocU77K4CBwhrNaIEyD1gdWk7Y9MmosLsUoJPquRg0KCQu9oynIlMoXMvmHZdZWwg1-ZmfJKv4slvZsvO5pBTXjGlEpMBMB3vxCUfBOMudTHUOpNa5D"/>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg font-bold text-on-surface">Admin Panel</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Campus Security</span>
+</div>
+</div>
+<nav aria-label="Main Navigation" class="flex flex-col gap-space-xs flex-1">
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined">inventory</span>
+<span class="font-label-md text-label-md">Inventory</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined">assessment</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+<a aria-current="page" class="flex items-center gap-space-sm px-space-md py-space-sm bg-primary-container text-on-primary-container font-bold rounded-lg transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-label-md text-label-md">Settings</span>
+</a>
+</nav>
+<div class="mt-auto pt-space-md">
+<div class="p-space-md rounded-xl bg-surface-container text-on-surface">
+<div class="flex items-center gap-space-xs mb-space-xs">
+<span class="material-symbols-outlined text-secondary text-lg">verified_user</span>
+<span class="font-label-md text-label-md font-bold">Campus Verified</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Protected by University SSO &amp; End-to-End Privacy.</p>
+</div>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 p-space-md md:p-space-xl overflow-y-auto">
+<!-- Page Header -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md mb-space-lg">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Profile &amp; Privacy Settings</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">Manage your public campus identity, alert channels, and personal data controls.</p>
+</div>
+<button class="inline-flex items-center justify-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm hover:bg-secondary hover:text-on-secondary transition-all duration-200 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-primary-container focus:ring-offset-2" id="saveChangesBtn" type="button">
+<span class="material-symbols-outlined text-lg">save</span>
+<span>Save Changes</span>
+</button>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Section 1: Public Identity (5 columns) -->
+<section class="lg:col-span-5 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined">badge</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Public Identity</h2>
+</div>
+<span class="px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold">Active Profile</span>
+</div>
+<!-- Avatar Upload -->
+<div class="flex items-center gap-space-md p-space-md rounded-xl bg-surface-container-low mb-space-lg">
+<div class="relative shrink-0">
+<img alt="Profile Avatar" class="w-20 h-20 rounded-full object-cover ring-4 ring-surface-container-lowest shadow-sm" data-alt="A clean, modern corporate headshot portrait of a university student named Aarav Sharma wearing smart casual attire, smiling confidently against a soft neutral light-blue campus background. High-key natural lighting, crisp focus, trustworthy and approachable academic aesthetic matching a light-mode slate and navy UI palette." id="avatarPreview" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDf-my87JVx0-3GyvHe8l8INWNElm6PmR1xGjZu8ds6Gv1vx0oUJfDNCMsrow2WmdLLhG73lq3QsKTJi8fitM25Dr9w7ngRWmvQ97I420qdFqDxy08kg0RLOnMu4TEVU3tFaS8w7ys_jbKdUaAXb4VpVTF3fxbspJ-sOHq2FN3DLBoJoGYxRqOsABVaG0XMePmcZsBFwP9xb_brv-7Oo2vIJBV6P10vY5rD0U-dCZpY"/>
+<label class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center cursor-pointer shadow-md hover:bg-secondary transition-colors" for="avatarUpload">
+<span class="material-symbols-outlined text-base">photo_camera</span>
+<input accept="image/*" class="sr-only" id="avatarUpload" type="file"/>
+</label>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-lg text-label-lg text-on-surface font-semibold">Profile Photo</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">JPG, PNG or WebP. Max 2MB.</p>
+<label class="inline-flex items-center gap-space-xs font-label-md text-label-md text-on-tertiary-container cursor-pointer hover:underline mt-space-xs" for="avatarUpload">
+<span>Upload new photo</span>
+</label>
+</div>
+</div>
+<!-- Display Name Input -->
+<div class="mb-space-lg">
+<div class="flex items-center justify-between mb-space-xs">
+<label class="font-label-lg text-label-lg text-on-surface" for="displayName">Display Name</label>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="charCount">12 / 50</span>
+</div>
+<input class="w-full px-space-md py-space-sm rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container transition-all" id="displayName" maxlength="50" minlength="2" placeholder="Enter display name (2-50 chars)" type="text" value="Aarav Sharma"/>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Visible to campus members when you report or claim an item.</p>
+</div>
+<!-- Verified Institutional Email Badge -->
+<div class="mb-space-lg">
+<span class="block font-label-lg text-label-lg text-on-surface mb-space-xs">Institutional Email</span>
+<div class="inline-flex items-center gap-space-sm px-space-md py-space-sm rounded-full bg-secondary-container text-on-secondary-container font-label-md text-label-md font-semibold">
+<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1;">verified</span>
+<span>aarav.s@university.edu - Verified</span>
+</div>
+</div>
+</div>
+<!-- Privacy Note -->
+<div class="flex items-start gap-space-sm p-space-md rounded-xl bg-surface-container text-on-surface">
+<span class="material-symbols-outlined text-on-primary-fixed-variant shrink-0">lock</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Your email and phone are never shown to other users</p>
+</div>
+</section>
+<!-- Section 2: Notification Preferences (7 columns) -->
+<section class="lg:col-span-7 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col">
+<div class="flex items-center justify-between mb-space-lg">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined">tune</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Notification Preferences</h2>
+</div>
+<div class="hidden sm:flex items-center gap-space-lg pr-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Email</span>
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">In-App</span>
+</div>
+</div>
+<div class="flex flex-col divide-y divide-outline-variant/40 flex-1 justify-between">
+<!-- Row 1: Match Found -->
+<div class="flex items-center justify-between py-space-md gap-space-md">
+<div>
+<h3 class="font-label-lg text-label-lg text-on-surface font-semibold">Match Found</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Alert when a newly reported item matches your lost report.</p>
+</div>
+<div class="flex items-center gap-space-lg shrink-0">
+<label aria-label="Match Found Email" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+</label>
+<label aria-label="Match Found In-App" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+</label>
+</div>
+</div>
+<!-- Row 2: Claim Received -->
+<div class="flex items-center justify-between py-space-md gap-space-md">
+<div>
+<h3 class="font-label-lg text-label-lg text-on-surface font-semibold">Claim Received</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Notify when someone submits an ownership claim on your found item.</p>
+</div>
+<div class="flex items-center gap-space-lg shrink-0">
+<label aria-label="Claim Received Email" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+</label>
+<label aria-label="Claim Received In-App" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+</label>
+</div>
+</div>
+<!-- Row 3: Claim Decision -->
+<div class="flex items-center justify-between py-space-md gap-space-md">
+<div>
+<h3 class="font-label-lg text-label-lg text-on-surface font-semibold">Claim Decision</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Updates when Campus Security approves or declines your claim.</p>
+</div>
+<div class="flex items-center gap-space-lg shrink-0">
+<label aria-label="Claim Decision Email" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+</label>
+<label aria-label="Claim Decision In-App" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+</label>
+</div>
+</div>
+<!-- Row 4: Message Received -->
+<div class="flex items-center justify-between py-space-md gap-space-md">
+<div>
+<h3 class="font-label-lg text-label-lg text-on-surface font-semibold">Message Received</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Direct messages from finders, claimants, or security staff.</p>
+</div>
+<div class="flex items-center gap-space-lg shrink-0">
+<label aria-label="Message Received Email" class="relative inline-flex items-center cursor-pointer">
+<input class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+</label>
+<label aria-label="Message Received In-App" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+</label>
+</div>
+</div>
+<!-- Row 5: Daily Digest Mode -->
+<div class="flex items-center justify-between pt-space-md gap-space-md">
+<div>
+<div class="flex items-center gap-space-xs">
+<h3 class="font-label-lg text-label-lg text-on-surface font-semibold">Daily Digest Mode</h3>
+<span class="px-space-sm py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm">6:00 PM</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Bundle non-urgent campus activity into a single daily summary.</p>
+</div>
+<div class="flex items-center gap-space-lg shrink-0">
+<label aria-label="Daily Digest Mode Email" class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+</label>
+<label aria-label="Daily Digest Mode In-App" class="relative inline-flex items-center cursor-pointer">
+<input class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-container-lowest after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
+</label>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 3: Privacy & Data Controls (12 columns) -->
+<section class="lg:col-span-12 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
+<div class="flex items-center gap-space-sm mb-space-lg">
+<div class="w-9 h-9 rounded-lg bg-surface-container flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined">shield_person</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Privacy &amp; Data Controls</h2>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Blocked Users Management -->
+<div class="lg:col-span-6 p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<h3 class="font-label-lg text-label-lg text-on-surface font-semibold">Blocked Users</h3>
+<span class="px-space-sm py-0.5 rounded-full bg-surface-container-highest text-on-surface font-label-sm text-label-sm" id="blockedCount">2 Blocked</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-md">Blocked users cannot message you or view your active campus reports.</p>
+<div class="flex flex-col gap-space-sm" id="blockedList">
+<div class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-lowest shadow-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center font-label-md text-label-md text-on-surface font-bold">RK</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">Rohan Kapoor</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Blocked on Oct 12</p>
+</div>
+</div>
+<button class="px-space-sm py-space-xs rounded-lg border border-outline-variant text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-colors" onclick="unblockUser(this)" type="button">Unblock</button>
+</div>
+<div class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-lowest shadow-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container-highest flex items-center justify-center font-label-md text-label-md text-on-surface font-bold">MJ</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-semibold">Maya Joshi</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Blocked on Sep 28</p>
+</div>
+</div>
+<button class="px-space-sm py-space-xs rounded-lg border border-outline-variant text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-colors" onclick="unblockUser(this)" type="button">Unblock</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Export & Danger Zone -->
+<div class="lg:col-span-6 flex flex-col gap-space-md justify-between">
+<!-- Export My Data -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+<div>
+<h3 class="font-label-lg text-label-lg text-on-surface font-semibold">Data Portability</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Download a complete archive of your lost &amp; found reports and claim history.</p>
+</div>
+<button class="inline-flex items-center justify-center gap-space-xs px-space-md py-space-sm rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container transition-all shrink-0 active:scale-[0.98]" id="exportDataBtn" type="button">
+<span class="material-symbols-outlined text-lg">download</span>
+<span>Export My Data (JSON/CSV)</span>
+</button>
+</div>
+<!-- Delete Account Danger Zone -->
+<div class="p-space-md rounded-xl bg-error-container/50 border border-error/20 flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+<div>
+<div class="flex items-center gap-space-xs text-error">
+<span class="material-symbols-outlined text-lg">warning</span>
+<h3 class="font-label-lg text-label-lg font-bold">Danger Zone</h3>
+</div>
+<p class="font-body-sm text-body-sm text-on-error-container mt-space-xs">Deleting your account is permanent. Accounts with active claims or pending handoffs cannot be deleted until resolved by Campus Security.</p>
+</div>
+<button class="inline-flex items-center justify-center gap-space-xs px-space-md py-space-sm rounded-lg bg-error text-on-error font-label-md text-label-md font-semibold hover:opacity-90 transition-all shrink-0 active:scale-[0.98]" id="deleteAccountBtn" type="button">
+<span class="material-symbols-outlined text-lg">delete_forever</span>
+<span>Delete Account</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+<!-- Toast Notification -->
+<div class="fixed bottom-6 right-6 z-50 hidden items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-primary-container text-on-primary shadow-lg transition-all duration-300" id="toast">
+<span class="material-symbols-outlined text-secondary-fixed">check_circle</span>
+<span class="font-label-lg text-label-lg" id="toastMessage">Settings saved successfully.</span>
+</div>
+<script>
+    const displayNameInput = document.getElementById('displayName');
+    const charCount = document.getElementById('charCount');
+    const saveChangesBtn = document.getElementById('saveChangesBtn');
+    const exportDataBtn = document.getElementById('exportDataBtn');
+    const deleteAccountBtn = document.getElementById('deleteAccountBtn');
+    const avatarUpload = document.getElementById('avatarUpload');
+    const avatarPreview = document.getElementById('avatarPreview');
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toastMessage');
+
+    function showToast(message) {
+      toastMessage.textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    displayNameInput.addEventListener('input', () => {
+      charCount.textContent = `${displayNameInput.value.length} / 50`;
+    });
+
+    avatarUpload.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          avatarPreview.src = ev.target.result;
+          showToast('Profile photo updated.');
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    saveChangesBtn.addEventListener('click', () => {
+      if (displayNameInput.value.trim().length < 2) {
+        showToast('Display Name must be at least 2 characters.');
+        displayNameInput.focus();
+        return;
+      }
+      showToast('Profile & privacy settings saved.');
+    });
+
+    exportDataBtn.addEventListener('click', () => {
+      showToast('Preparing your JSON/CSV data export...');
+    });
+
+    deleteAccountBtn.addEventListener('click', () => {
+      showToast('Cannot delete account while 1 active claim is pending.');
+    });
+
+    function unblockUser(btn) {
+      const row = btn.closest('div.flex.items-center.justify-between');
+      row.remove();
+      const remaining = document.querySelectorAll('#blockedList > div').length;
+      document.getElementById('blockedCount').textContent = `${remaining} Blocked`;
+      if (remaining === 0) {
+        document.getElementById('blockedList').innerHTML = '<p class="font-body-sm text-body-sm text-on-surface-variant py-space-sm">No blocked users.</p>';
+      }
+      showToast('User unblocked.');
+    }
+  </script>
+</body></html>

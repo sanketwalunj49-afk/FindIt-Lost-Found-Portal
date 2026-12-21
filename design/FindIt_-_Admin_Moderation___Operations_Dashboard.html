@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FindIt Portal - Admin Moderation Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed": "#dae2fd",
+            "surface-tint": "#565e74",
+            "outline": "#76777d",
+            "tertiary-fixed": "#d8e2ff",
+            "inverse-on-surface": "#eaf1ff",
+            "secondary-container": "#82f5c1",
+            "on-secondary-fixed": "#002114",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed": "#001a42",
+            "surface-container": "#e5eeff",
+            "primary-fixed-dim": "#bec6e0",
+            "tertiary-container": "#001a42",
+            "surface": "#f8f9ff",
+            "on-primary-container": "#7c839b",
+            "on-primary-fixed-variant": "#3f465c",
+            "primary": "#000000",
+            "on-surface": "#0b1c30",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed-variant": "#004395",
+            "secondary": "#006c4a",
+            "on-primary-fixed": "#131b2e",
+            "secondary-fixed-dim": "#68dba9",
+            "tertiary-fixed-dim": "#adc6ff",
+            "surface-container-low": "#eff4ff",
+            "surface-container-high": "#dce9ff",
+            "surface-variant": "#d3e4fe",
+            "primary-container": "#131b2e",
+            "outline-variant": "#c6c6cd",
+            "surface-bright": "#f8f9ff",
+            "inverse-surface": "#213145",
+            "on-surface-variant": "#45464d",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#000000",
+            "on-tertiary-container": "#3980f4",
+            "on-background": "#0b1c30",
+            "on-secondary-container": "#00714e",
+            "on-secondary-fixed-variant": "#005137",
+            "secondary-fixed": "#85f8c4",
+            "on-error": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#cbdbf5",
+            "inverse-primary": "#bec6e0",
+            "background": "#f8f9ff",
+            "surface-container-highest": "#d3e4fe",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen flex flex-col md:flex-row">
+<!-- Mobile TopAppBar -->
+<header class="md:hidden bg-surface dark:bg-inverse-surface shadow-sm dark:shadow-none flex justify-between items-center w-full px-space-md py-space-sm sticky top-0 z-50">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary">hub</span>
+<span class="text-headline-sm font-headline-sm font-bold text-primary dark:text-inverse-primary">FindIt Portal</span>
+</div>
+<button class="p-space-xs text-on-surface" onclick="document.getElementById('mobile-drawer').classList.toggle('hidden')">
+<span class="material-symbols-outlined">menu</span>
+</button>
+</header>
+<!-- Mobile Navigation Drawer (Hidden by default) -->
+<div class="hidden md:hidden fixed inset-0 z-50 bg-black/50 flex" id="mobile-drawer">
+<div class="bg-surface-container-low dark:bg-inverse-surface w-64 h-full p-space-md flex flex-col justify-between">
+<div>
+<div class="flex items-center gap-space-sm mb-space-lg">
+<div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold">AU</div>
+<div>
+<div class="text-label-lg font-bold">Admin Panel</div>
+<div class="text-label-sm text-on-surface-variant">Campus Security</div>
+</div>
+</div>
+<nav class="flex flex-col gap-space-xs">
+<a class="flex items-center gap-space-sm p-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-space-sm p-space-sm bg-primary-container text-on-primary-container font-bold rounded-lg" href="#">
+<span class="material-symbols-outlined">inventory</span>
+<span class="text-label-md">Inventory</span>
+</a>
+<a class="flex items-center gap-space-sm p-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">assessment</span>
+<span class="text-label-md">Reports</span>
+</a>
+<a class="flex items-center gap-space-sm p-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="text-label-md">Settings</span>
+</a>
+</nav>
+</div>
+<button class="w-full py-space-sm bg-surface-variant text-on-surface rounded-lg text-label-md" onclick="document.getElementById('mobile-drawer').classList.add('hidden')">Close</button>
+</div>
+</div>
+<!-- Desktop SideNavBar -->
+<aside class="hidden md:flex flex-col w-64 h-screen p-space-md bg-surface-container-low dark:bg-inverse-surface shadow-md dark:shadow-none sticky top-0">
+<div>
+<div class="flex items-center gap-space-sm mb-space-lg">
+<div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold">AU</div>
+<div>
+<div class="text-label-lg font-bold">Admin Panel</div>
+<div class="text-label-sm text-on-surface-variant">Campus Security</div>
+</div>
+</div>
+<nav class="flex flex-col gap-space-xs">
+<a class="flex items-center gap-space-sm p-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-space-sm p-space-sm bg-primary-container text-on-primary-container font-bold rounded-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined">inventory</span>
+<span class="text-label-md">Inventory</span>
+</a>
+<a class="flex items-center gap-space-sm p-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">assessment</span>
+<span class="text-label-md">Reports</span>
+</a>
+<a class="flex items-center gap-space-sm p-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="text-label-md">Settings</span>
+</a>
+</nav>
+</div>
+<div class="mt-auto pt-space-md border-t border-outline-variant/30 flex items-center justify-between">
+<div class="text-label-sm text-on-surface-variant">System v2.4</div>
+<span class="material-symbols-outlined text-secondary">verified_user</span>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 p-space-md md:p-margin max-w-7xl mx-auto w-full overflow-y-auto">
+<!-- Top Header & Export -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md mb-space-lg">
+<div>
+<h1 class="text-headline-md md:text-headline-lg font-headline-lg text-on-surface">Moderation Dashboard</h1>
+<p class="text-body-sm text-on-surface-variant">Review escalated claims, flag posts, and manage drop-off point inventories.</p>
+</div>
+<button class="inline-flex items-center justify-center gap-space-xs bg-primary text-on-primary px-space-md py-space-sm rounded-lg text-label-md font-bold hover:bg-primary/90 transition-all duration-200" onclick="alert('Exporting moderation data to CSV...')">
+<span class="material-symbols-outlined text-sm">download</span>
+        Export CSV
+      </button>
+</div>
+<!-- Top Stats Summary Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md mb-space-lg">
+<!-- Open Items Card -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm border border-outline-variant/20 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="text-label-md font-bold text-on-surface-variant">Open Items</span>
+<span class="p-space-xs bg-surface-container rounded-lg text-primary">
+<span class="material-symbols-outlined">folder_open</span>
+</span>
+</div>
+<div>
+<div class="text-headline-md font-headline-md text-on-surface">1,248</div>
+<div class="text-label-sm text-secondary flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-xs">trending_up</span> +12% from last week
+          </div>
+</div>
+</div>
+<!-- Flagged Reports Card -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm border border-outline-variant/20 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="text-label-md font-bold text-on-surface-variant">Flagged Reports</span>
+<span class="p-space-xs bg-error-container rounded-lg text-error">
+<span class="material-symbols-outlined">flag</span>
+</span>
+</div>
+<div>
+<div class="text-headline-md font-headline-md text-on-surface">38</div>
+<div class="text-label-sm text-error flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-xs">priority_high</span> Action required
+          </div>
+</div>
+</div>
+<!-- Pending Claims Card -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm border border-outline-variant/20 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="text-label-md font-bold text-on-surface-variant">Pending Claims</span>
+<span class="p-space-xs bg-surface-container rounded-lg text-on-tertiary-container">
+<span class="material-symbols-outlined">pending_actions</span>
+</span>
+</div>
+<div>
+<div class="text-headline-md font-headline-md text-on-surface">142</div>
+<div class="text-label-sm text-on-surface-variant mt-1">Avg review time: 4.2h</div>
+</div>
+</div>
+<!-- SLA Compliance Card -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm border border-outline-variant/20 flex flex-col justify-between">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="text-label-md font-bold text-on-surface-variant">SLA Compliance</span>
+<span class="p-space-xs bg-secondary-container rounded-lg text-on-secondary-fixed">
+<span class="material-symbols-outlined">verified</span>
+</span>
+</div>
+<div>
+<div class="text-headline-md font-headline-md text-on-surface">98.4%</div>
+<div class="text-label-sm text-secondary flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-xs">check_circle</span> Target &gt; 95%
+          </div>
+</div>
+</div>
+</div>
+<!-- Moderation Queue Table Section -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/20 overflow-hidden mb-space-lg">
+<div class="p-space-md border-b border-outline-variant/30 flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Moderation Queue &amp; Flagged Items</h2>
+<div class="flex items-center gap-space-sm">
+<input class="px-space-sm py-space-xs bg-surface text-body-sm rounded-lg border border-outline-variant focus:outline-none focus:ring-1 focus:ring-primary" placeholder="Search queue..." type="text"/>
+<select class="px-space-sm py-space-xs bg-surface text-body-sm rounded-lg border border-outline-variant">
+<option>All Flags</option>
+<option>Spam</option>
+<option>Fake Claim</option>
+<option>Inappropriate</option>
+</select>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-label-md text-on-surface-variant border-b border-outline-variant/30">
+<th class="p-space-md">Item / Post</th>
+<th class="p-space-md">Reporter</th>
+<th class="p-space-md">Reason</th>
+<th class="p-space-md">Status</th>
+<th class="p-space-md text-right">Quick Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/20 text-body-sm">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container/50 transition-colors">
+<td class="p-space-md flex items-center gap-space-sm">
+<img class="w-10 h-10 rounded object-cover" data-alt="A close-up photograph of a sleek silver laptop resting on a wooden library desk, surrounded by study notes and a coffee mug under warm ambient lighting. The modern, minimal aesthetic highlights high-end corporate reliability." src="https://lh3.googleusercontent.com/aida-public/AB6AXuANdrSq2seltnSmF9JK_sdE7_ds4YhWlIl_SIulfQLn7X7H8Mg3z9OxNiezjmjcDqVJs5uGcjtMjXddyB_92ChPcLooGKNcHzcEwPEQfNLsy-3GRkiKCVW6q6q-tBTjamwPR6QzMOSDCe_YKgL5jJMJ94UeN1TNKNIUMte4p2zs6QZunLBtogOrytw3JWq9Tj-wNve78IUxj71-evOLCwcumXiKQbTtFVQzJnw_HlkY"/>
+<div>
+<div class="font-bold text-on-surface">MacBook Pro 16"</div>
+<div class="text-label-sm text-on-surface-variant">ID: #FL-9921</div>
+</div>
+</td>
+<td class="p-space-md text-on-surface-variant">student_jdoe</td>
+<td class="p-space-md">
+<span class="px-2 py-0.5 bg-error-container text-on-error-container rounded-full text-label-sm font-bold">Suspicious Claim</span>
+</td>
+<td class="p-space-md">
+<span class="px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-label-sm">Pending Review</span>
+</td>
+<td class="p-space-md text-right space-x-1">
+<button class="p-1.5 bg-surface-container hover:bg-surface-variant rounded text-on-surface" onclick="alert('Post hidden')" title="Hide">
+<span class="material-symbols-outlined text-sm">visibility_off</span>
+</button>
+<button class="p-1.5 bg-error-container text-error rounded text-on-surface" onclick="alert('Post removed')" title="Remove">
+<span class="material-symbols-outlined text-sm">delete</span>
+</button>
+<button class="p-1.5 bg-secondary-container text-on-secondary-fixed rounded" onclick="alert('Claim Approved')" title="Approve">
+<span class="material-symbols-outlined text-sm">check</span>
+</button>
+<button class="p-1.5 bg-error text-on-error rounded" onclick="alert('User Suspended')" title="Suspend User">
+<span class="material-symbols-outlined text-sm">block</span>
+</button>
+<button class="p-1.5 bg-surface-container text-primary rounded" onclick="alert('Marked Returned at Drop-off Point')" title="Mark Returned">
+<span class="material-symbols-outlined text-sm">inventory_2</span>
+</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container/50 transition-colors">
+<td class="p-space-md flex items-center gap-space-sm">
+<img class="w-10 h-10 rounded object-cover" data-alt="A detailed product photograph of a premium leather wallet in rich brown tones, placed on a clean white marble countertop with soft, diffused daylight creating a calm and professional mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBbn1L_nyx6i_AUSKuOatRlRTH2wDgY1Dlwy8qfcRZU38MsqFLBVw76dv5aPN3jAlnpQQNnkMVJEOz-bf3ZanxeLOQfNg9S-Sb-X_YN-wvpBoRsDAB6AHeAwt1BlYeCBNo1cPew780916goYNgtOZksN3Y53_awFx6VsVXIDBoo1rfsxklh60aMySQdvgh498mQlWbpNiUo-bUXrRX9rpIgALABYR1nscAw9jDrYaB-"/>
+<div>
+<div class="font-bold text-on-surface">Brown Leather Wallet</div>
+<div class="text-label-sm text-on-surface-variant">ID: #FL-8832</div>
+</div>
+</td>
+<td class="p-space-md text-on-surface-variant">campus_sec_alpha</td>
+<td class="p-space-md">
+<span class="px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-label-sm font-bold">Duplicate Listing</span>
+</td>
+<td class="p-space-md">
+<span class="px-2 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-label-sm">Escalated</span>
+</td>
+<td class="p-space-md text-right space-x-1">
+<button class="p-1.5 bg-surface-container hover:bg-surface-variant rounded text-on-surface" onclick="alert('Post hidden')" title="Hide">
+<span class="material-symbols-outlined text-sm">visibility_off</span>
+</button>
+<button class="p-1.5 bg-error-container text-error rounded text-on-surface" onclick="alert('Post removed')" title="Remove">
+<span class="material-symbols-outlined text-sm">delete</span>
+</button>
+<button class="p-1.5 bg-secondary-container text-on-secondary-fixed rounded" onclick="alert('Claim Approved')" title="Approve">
+<span class="material-symbols-outlined text-sm">check</span>
+</button>
+<button class="p-1.5 bg-error text-on-error rounded" onclick="alert('User Suspended')" title="Suspend User">
+<span class="material-symbols-outlined text-sm">block</span>
+</button>
+<button class="p-1.5 bg-surface-container text-primary rounded" onclick="alert('Marked Returned at Drop-off Point')" title="Mark Returned">
+<span class="material-symbols-outlined text-sm">inventory_2</span>
+</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container/50 transition-colors">
+<td class="p-space-md flex items-center gap-space-sm">
+<img class="w-10 h-10 rounded object-cover" data-alt="A macro studio shot of modern wireless earbuds in their charging case against a clean corporate gray background, lit with soft minimalist lighting to emphasize sleek high-tech design." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD_SYU3PmSzUQHfxGMoG1eUWCwlQ0KTGzyS6LdZ9w_wmQZAXDCbAhfKL7iO1Omt37Vxlu7hTIQBcx5aS-El6OUidxDB0FEO56kLc-LhKBNopzx2rwLs2NvvWIeSfQFim3R_oNf5iQ9eSy5w8eyfFZLzUgQBuJy_4kNjELvXRpK101nkMkPzvApgBP09TbCSxwes__uSu6etpJ0Q5T0yS_h4LuaXoAugA0q6Bh9bTOyj"/>
+<div>
+<div class="font-bold text-on-surface">Wireless Earbuds Pro</div>
+<div class="text-label-sm text-on-surface-variant">ID: #FL-7714</div>
+</div>
+</td>
+<td class="p-space-md text-on-surface-variant">prof_smith</td>
+<td class="p-space-md">
+<span class="px-2 py-0.5 bg-error-container text-on-error-container rounded-full text-label-sm font-bold">Inappropriate Content</span>
+</td>
+<td class="p-space-md">
+<span class="px-2 py-0.5 bg-error-container text-error rounded-full text-label-sm">Flagged</span>
+</td>
+<td class="p-space-md text-right space-x-1">
+<button class="p-1.5 bg-surface-container hover:bg-surface-variant rounded text-on-surface" onclick="alert('Post hidden')" title="Hide">
+<span class="material-symbols-outlined text-sm">visibility_off</span>
+</button>
+<button class="p-1.5 bg-error-container text-error rounded text-on-surface" onclick="alert('Post removed')" title="Remove">
+<span class="material-symbols-outlined text-sm">delete</span>
+</button>
+<button class="p-1.5 bg-secondary-container text-on-secondary-fixed rounded" onclick="alert('Claim Approved')" title="Approve">
+<span class="material-symbols-outlined text-sm">check</span>
+</button>
+<button class="p-1.5 bg-error text-on-error rounded" onclick="alert('User Suspended')" title="Suspend User">
+<span class="material-symbols-outlined text-sm">block</span>
+</button>
+<button class="p-1.5 bg-surface-container text-primary rounded" onclick="alert('Marked Returned at Drop-off Point')" title="Mark Returned">
+<span class="material-symbols-outlined text-sm">inventory_2</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="p-space-md border-t border-outline-variant/30 flex items-center justify-between text-label-md text-on-surface-variant">
+<span>Showing 3 of 38 flagged reports</span>
+<div class="flex gap-2">
+<button class="px-space-sm py-space-xs bg-surface-container rounded disabled opacity-50">Previous</button>
+<button class="px-space-sm py-space-xs bg-primary text-on-primary rounded">Next</button>
+</div>
+</div>
+</div>
+<!-- Community Settings Preview Section -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/20 p-space-md md:p-margin">
+<div class="flex items-center justify-between mb-space-md">
+<div>
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Community Settings Preview</h2>
+<p class="text-body-sm text-on-surface-variant">Configure automated moderation rules and campus drop-off policies.</p>
+</div>
+<button class="bg-secondary text-on-secondary px-space-md py-space-sm rounded-lg text-label-md font-bold hover:bg-secondary/90 transition-all" onclick="alert('Settings saved successfully!')">Save Changes</button>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
+<div class="space-y-space-md">
+<div class="flex items-center justify-between p-space-sm bg-surface rounded-lg border border-outline-variant/20">
+<div>
+<div class="text-label-lg font-bold text-on-surface">Auto-Flag Suspicious Claims</div>
+<div class="text-body-sm text-on-surface-variant">Automatically flag claims missing verification receipts.</div>
+</div>
+<input checked="" class="w-5 h-5 text-primary rounded border-outline-variant focus:ring-primary" type="checkbox"/>
+</div>
+<div class="flex items-center justify-between p-space-sm bg-surface rounded-lg border border-outline-variant/20">
+<div>
+<div class="text-label-lg font-bold text-on-surface">Drop-off Point Notifications</div>
+<div class="text-body-sm text-on-surface-variant">Notify desk staff immediately upon item registration.</div>
+</div>
+<input checked="" class="w-5 h-5 text-primary rounded border-outline-variant focus:ring-primary" type="checkbox"/>
+</div>
+</div>
+<div class="space-y-space-md">
+<div class="flex flex-col gap-space-xs">
+<label class="text-label-md font-bold text-on-surface">Default Item Expiry (Days)</label>
+<input class="px-space-sm py-space-xs bg-surface text-body-sm rounded-lg border border-outline-variant" type="number" value="30"/>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="text-label-md font-bold text-on-surface">Escalation Threshold (Reports)</label>
+<input class="px-space-sm py-space-xs bg-surface text-body-sm rounded-lg border border-outline-variant" type="number" value="3"/>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FindIt Portal - Item Detail &amp; Claim Flow</title>
+<!-- Tailwind CSS Configuration -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed": "#dae2fd",
+            "surface-tint": "#565e74",
+            "outline": "#76777d",
+            "tertiary-fixed": "#d8e2ff",
+            "inverse-on-surface": "#eaf1ff",
+            "secondary-container": "#82f5c1",
+            "on-secondary-fixed": "#002114",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed": "#001a42",
+            "surface-container": "#e5eeff",
+            "primary-fixed-dim": "#bec6e0",
+            "tertiary-container": "#001a42",
+            "surface": "#f8f9ff",
+            "on-primary-container": "#7c839b",
+            "on-primary-fixed-variant": "#3f465c",
+            "primary": "#000000",
+            "on-surface": "#0b1c30",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed-variant": "#004395",
+            "secondary": "#006c4a",
+            "on-primary-fixed": "#131b2e",
+            "secondary-fixed-dim": "#68dba9",
+            "tertiary-fixed-dim": "#adc6ff",
+            "surface-container-low": "#eff4ff",
+            "surface-container-high": "#dce9ff",
+            "surface-variant": "#d3e4fe",
+            "primary-container": "#131b2e",
+            "outline-variant": "#c6c6cd",
+            "surface-bright": "#f8f9ff",
+            "inverse-surface": "#213145",
+            "on-surface-variant": "#45464d",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#000000",
+            "on-tertiary-container": "#3980f4",
+            "on-background": "#0b1c30",
+            "on-secondary-container": "#00714e",
+            "on-secondary-fixed-variant": "#005137",
+            "secondary-fixed": "#85f8c4",
+            "on-error": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#cbdbf5",
+            "inverse-primary": "#bec6e0",
+            "background": "#f8f9ff",
+            "surface-container-highest": "#d3e4fe",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<!-- Google Fonts & Material Symbols -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased selection:bg-surface-variant selection:text-on-surface">
+<!-- TopAppBar Component (from JSON) -->
+<header class="sticky top-0 z-50 bg-surface dark:bg-inverse-surface shadow-sm dark:shadow-none">
+<div class="flex justify-between items-center w-full px-space-md py-space-sm max-w-7xl mx-auto">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary" style="font-variation-settings: 'FILL' 1;">hub</span>
+<span class="text-headline-sm font-headline-sm font-bold text-primary dark:text-inverse-primary">FindIt Portal</span>
+</div>
+<div class="hidden md:flex items-center gap-space-lg text-label-md font-label-md">
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface px-space-sm py-xs rounded transition-all" href="#">Dashboard</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface px-space-sm py-xs rounded transition-all" href="#">Inventory</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface px-space-sm py-xs rounded transition-all" href="#">Reports</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-inverse-surface hover:text-on-surface px-space-sm py-xs rounded transition-all" href="#">Settings</a>
+</div>
+<div class="flex items-center gap-space-sm">
+<button aria-label="Notifications" class="p-space-xs rounded-full hover:bg-surface-container transition-all">
+<span class="material-symbols-outlined text-on-surface-variant">notifications</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-md font-bold">
+          AS
+        </div>
+</div>
+</div>
+</header>
+<!-- Main Content Layout -->
+<main class="max-w-7xl mx-auto px-space-md md:px-margin py-space-lg grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+<!-- Left Column: Item Gallery, Details & Status Timeline (7 Cols) -->
+<div class="lg:col-span-7 flex flex-col gap-space-lg">
+<!-- Back Navigation & Header Title -->
+<div class="flex items-center justify-between">
+<button class="inline-flex items-center gap-space-xs text-label-lg font-label-lg text-on-surface-variant hover:text-primary transition-all" onclick="history.back()">
+<span class="material-symbols-outlined">arrow_back</span> Back to Results
+        </button>
+<span class="px-space-sm py-xs bg-secondary-container text-on-secondary-container rounded-full text-label-md font-label-md">
+          Claim Requested
+        </span>
+</div>
+<!-- Item Photo Gallery Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex flex-col gap-space-md">
+<div class="w-full h-80 rounded-lg overflow-hidden relative group">
+<div class="w-full h-full bg-cover bg-center transition-transform duration-300 group-hover:scale-105" data-alt="A professional product studio shot of a high-end space-gray wireless noise-canceling headphone resting on a clean minimalist light wooden desk. Soft natural lighting streams from a side window, illuminating the sleek matte metallic texture and plush ear cushions. The modern light-mode color palette highlights crisp white surfaces, deep slate gray shadows, and subtle emerald accents, creating a trustworthy and secure corporate aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDsYYl-V93B5ZTqysSj_rlk3pngzmrRDAM6pQeyIp32Gsh4fAnR21icq7FrGli0t1kyPh1itP37-9sSgPyTUgU-8rhunaSOHOj7ukOTf7zI4mAsLQd1_89wpOn0hSEAAG0pAyvOdB8TWGbpSgYVmDzZxLKaGApdjwdGqnMG2Hhc1VHOVdlnLW69x-Y14QOVMc6PtFgnXFziYr0gSPy0ZvhCEhWCZ4gpVI_7ooM53Wi-')"></div>
+<span class="absolute top-space-md left-space-md bg-inverse-surface/80 text-inverse-on-surface px-space-sm py-xs rounded-full text-label-sm font-label-sm backdrop-blur-sm">
+            ID: #FI-84920
+          </span>
+</div>
+<div class="grid grid-cols-4 gap-space-sm">
+<div class="w-full h-20 rounded bg-cover bg-center cursor-pointer ring-2 ring-primary" data-alt="Close up thumbnail view of the headphone left ear cup showing the brushed aluminum hinge and precise engineering detail, set against a clean white surface with bright, even studio lighting and corporate modern styling." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC2bDMsVYBfm7bGWArmVbUlP3zB9h-va5MHgWPbtvJJbRKBHVcEKVcuzMwv7oVj7bhuO7e9znK_QE9cDoclrHm-L-h2_G-n4dOh7CQFQeHH2H-YXld19-tyavG94kOHbjGaanY_cbjUVHhGHAmKJObkysPCtqDPIqnT58BNs1N3gzgY5UFjY1jhH19R1t36LslxzZyjyTwpxExXE94iebKaLOfDydcf8eVwsmR2Ss_s')"></div>
+<div class="w-full h-20 rounded bg-cover bg-center cursor-pointer opacity-70 hover:opacity-100 transition-opacity" data-alt="Close up thumbnail view of the adjustable headband leather padding and branded hinge mechanism, brightly lit with soft neutral light in a minimalist professional environment." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDRNho1zTb1qskZme1l0u6hdxgxGTdGtIazmnLwwsbkRhRqybyIltxwGG3J2MEKzTJF9AxO9sbTD6oI7FQQ9CRqqw8kWGta3vD_jIDuIetxcxv-rHseW64Nw4I-dM1YrzkPy7dWP_-JfImy4obG9H8SQwYNyCc6uKz0QO_dSO7jCHcpOuRmRyFWOVhPofEtvByAyA04xbrGrQLd4BpBKl9ypCZ5jLje_Ux3Q4vF1QEc')"></div>
+<div class="w-full h-20 rounded bg-cover bg-center cursor-pointer opacity-70 hover:opacity-100 transition-opacity" data-alt="Angle view of the protective zippered carrying case included with the lost item, resting neatly on a light wood desktop under professional bright lighting." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBAyEVaLnCcrkMNDNwX7ClqeOExckaZ6KDUCx87Z3-ORvou1I4eoPDXJCgLOWU6mwdatT3rkl6xJ80g5lFG6-Muw43wTPLWpeU9KlddJcgvNPtFlYmp4M5YwnSXRlOloSb6rDbiVWh3F-lRyPCslnh_CH1v6ef082Ery7kYp_lcD6byuLsERpL9BFGQtv4kY9cZISyQQcKBNtngqbyYR5c9gRVWGHOrjJhwPGazP1a5')"></div>
+<div class="w-full h-20 rounded bg-cover bg-center cursor-pointer opacity-70 hover:opacity-100 transition-opacity" data-alt="Detail shot of the USB-C charging cable and audio jack accessories neatly coiled inside the textured fabric pocket of the case." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBqxnZ60nivVbwvn5UADY9Lh10qW5vbvGDbRsLCdYywc_UjhiDs_FM1WaeH7ATGaGT8wkCNucCOpw4YKoiQ6ujyyJ6GXEfNxDy29kuZvPGAML2Fpg2ZPatn9cKCFfRPHkmlBmry5cU4_4zHcDViUdu0CbQhuc-dqHpipTMN9F10Ad99Lf1rDqEmJMcC5gsW88ltSg42Qh9b10xWTtrBwv6kPIX93qniDvhwO0qF61Ps')"></div>
+</div>
+</div>
+<!-- Public Description & Metadata -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col gap-space-md">
+<div class="flex justify-between items-start">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Sony WH-1000XM4 Wireless Headphones</h1>
+<p class="text-body-sm text-on-surface-variant mt-xs">Found near Science Library, 3rd Floor Study Area</p>
+</div>
+<span class="font-headline-sm text-headline-sm text-primary font-bold">$349 Value</span>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-3 gap-space-md py-space-md border-y border-outline-variant/20">
+<div>
+<span class="text-label-sm font-label-sm text-on-surface-variant block">Category</span>
+<span class="text-body-sm font-medium text-on-surface">Electronics &amp; Audio</span>
+</div>
+<div>
+<span class="text-label-sm font-label-sm text-on-surface-variant block">Date Found</span>
+<span class="text-body-sm font-medium text-on-surface">Oct 24, 2023</span>
+</div>
+<div>
+<span class="text-label-sm font-label-sm text-on-surface-variant block">Finder Ref</span>
+<span class="text-body-sm font-medium text-on-surface">Campus Security (Officer Miller)</span>
+</div>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-space-xs">Public Description</h3>
+<p class="text-body-md text-on-surface-variant leading-relaxed">
+            Found on a study carrel on the 3rd floor. Black color with slight scuff mark on the right sliding arm. Power button functions normally. Contained inside a black fabric hard-shell carrying case along with a charging cable.
+          </p>
+</div>
+</div>
+<!-- Status Timeline -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col gap-space-md">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Recovery Status Timeline</h3>
+<div class="relative pl-space-lg border-l-2 border-surface-variant flex flex-col gap-space-lg my-space-sm">
+<!-- Step 1: Reported -->
+<div class="relative">
+<div class="absolute -left-[25px] top-0 w-4 h-4 rounded-full bg-secondary ring-4 ring-surface-container-lowest flex items-center justify-center">
+<span class="material-symbols-outlined text-[10px] text-on-secondary" style="font-variation-settings: 'FILL' 1;">check</span>
+</div>
+<div>
+<span class="text-label-md font-label-md text-secondary font-bold">Completed</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface text-base">Item Reported &amp; Cataloged</h4>
+<p class="text-body-sm text-on-surface-variant">Logged into FindIt system by Campus Security at 2:15 PM.</p>
+</div>
+</div>
+<!-- Step 2: Claim Requested (Active) -->
+<div class="relative">
+<div class="absolute -left-[25px] top-0 w-4 h-4 rounded-full bg-primary ring-4 ring-surface-container-lowest flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-white animate-pulse"></div>
+</div>
+<div>
+<span class="text-label-md font-label-md text-primary font-bold">Current Stage</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface text-base">Claim Verification Requested</h4>
+<p class="text-body-sm text-on-surface-variant">Ownership questionnaire submitted awaiting verification by finder.</p>
+</div>
+</div>
+<!-- Step 3: Verified -->
+<div class="relative opacity-60">
+<div class="absolute -left-[25px] top-0 w-4 h-4 rounded-full bg-surface-variant ring-4 ring-surface-container-lowest"></div>
+<div>
+<span class="text-label-md font-label-md text-on-surface-variant">Pending</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface text-base">Identity Verified</h4>
+<p class="text-body-sm text-on-surface-variant">Admin or finder reviews proof of ownership and questionnaire answers.</p>
+</div>
+</div>
+<!-- Step 4: Returned -->
+<div class="relative opacity-60">
+<div class="absolute -left-[25px] top-0 w-4 h-4 rounded-full bg-surface-variant ring-4 ring-surface-container-lowest"></div>
+<div>
+<span class="text-label-md font-label-md text-on-surface-variant">Final Step</span>
+<h4 class="font-headline-sm text-headline-sm text-on-surface text-base">Item Returned / Handover</h4>
+<p class="text-body-sm text-on-surface-variant">Schedule safe campus pickup at security desk.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Safety Guidance, Verification Form & Chat Preview (5 Cols) -->
+<div class="lg:col-span-5 flex flex-col gap-space-lg">
+<!-- Safety Guidance Banner -->
+<div class="bg-primary-container text-on-primary-container rounded-xl p-space-md shadow-sm flex items-start gap-space-md border border-outline-variant/20">
+<span class="material-symbols-outlined text-tertiary-fixed-dim text-2xl mt-0.5" style="font-variation-settings: 'FILL' 1;">security</span>
+<div class="flex flex-col gap-xs">
+<h4 class="font-headline-sm text-headline-sm text-inverse-on-surface text-base font-bold">In-App Safety Guidance</h4>
+<p class="text-body-sm text-inverse-on-surface/90">
+            All messaging and ownership verification are masked to protect your privacy. Never exchange personal phone numbers or meet outside designated campus security zones.
+          </p>
+</div>
+</div>
+<!-- Ownership Verification Question Form -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col gap-space-md">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Ownership Verification</h3>
+<p class="text-body-sm text-on-surface-variant mt-xs">Answer the question set by the finder to claim ownership and attach proof.</p>
+</div>
+<form class="flex flex-col gap-space-md" onsubmit="event.preventDefault(); alert('Claim verification submitted successfully!');">
+<!-- Question 1 -->
+<div class="flex flex-col gap-space-xs">
+<label class="text-label-lg font-label-lg text-on-surface">
+              1. What specific engraving or sticker is placed on the charging case lid? <span class="text-error">*</span>
+</label>
+<input class="w-full rounded border-outline-variant/60 focus:border-primary focus:ring-primary text-body-md py-space-sm px-space-md bg-surface" placeholder="Enter exact text or description..." required="" type="text"/>
+</div>
+<!-- Question 2 -->
+<div class="flex flex-col gap-space-xs">
+<label class="text-label-lg font-label-lg text-on-surface">
+              2. What device name appears when these headphones connect via Bluetooth? <span class="text-error">*</span>
+</label>
+<input class="w-full rounded border-outline-variant/60 focus:border-primary focus:ring-primary text-body-md py-space-sm px-space-md bg-surface" placeholder="e.g. John's WH-1000XM4" required="" type="text"/>
+</div>
+<!-- Proof Photo Attachment -->
+<div class="flex flex-col gap-space-xs">
+<label class="text-label-lg font-label-lg text-on-surface">
+              Attach Proof of Ownership (Receipt, Photo with Serial Number)
+            </label>
+<div class="border-2 border-dashed border-outline-variant/60 rounded-xl p-space-lg text-center hover:bg-surface-container/50 transition-colors cursor-pointer flex flex-col items-center justify-center gap-space-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-3xl">upload_file</span>
+<span class="text-body-sm font-medium text-on-surface">Click to upload or drag and drop image files</span>
+<span class="text-label-sm text-on-surface-variant">PNG, JPG, HEIC up to 10MB</span>
+</div>
+</div>
+<!-- Submit Button -->
+<button class="w-full bg-primary text-on-primary font-label-lg py-space-md rounded-lg hover:bg-primary/90 transition-all shadow-sm flex items-center justify-center gap-space-xs" type="submit">
+<span class="material-symbols-outlined">verified</span> Submit Claim &amp; Verification
+          </button>
+</form>
+</div>
+<!-- Safe Contact Chat Preview -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm border border-outline-variant/30 flex flex-col gap-space-md">
+<div class="flex justify-between items-center">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-bold">
+              CS
+            </div>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface text-base">Secure In-App Chat</h4>
+<span class="text-label-sm text-secondary flex items-center gap-xs">
+<span class="w-2 h-2 rounded-full bg-secondary"></span> Masked Connection Active
+              </span>
+</div>
+</div>
+<button class="text-label-md text-primary font-label-md hover:underline">Open Chat</button>
+</div>
+<div class="bg-surface p-space-md rounded-lg flex flex-col gap-space-sm border border-outline-variant/20 h-48 overflow-y-auto">
+<div class="self-start bg-surface-container-high p-space-sm rounded-lg max-w-[80%] text-body-sm text-on-surface">
+            Hello! I am Officer Miller from Campus Security holding this item. Please submit your answers above so we can verify.
+          </div>
+<div class="self-end bg-primary text-on-primary p-space-sm rounded-lg max-w-[80%] text-body-sm">
+            Submitted my serial number proof. Let me know if you need anything else!
+          </div>
+</div>
+<!-- Escalation to Admin Button -->
+<button class="w-full bg-transparent border border-outline text-on-surface hover:bg-surface-container font-label-lg py-space-sm rounded-lg transition-all flex items-center justify-center gap-space-xs" onclick="alert('Escalated to Campus Security Administration. Ticket #ESC-9921 created.');">
+<span class="material-symbols-outlined text-error">gavel</span> Escalate Claim to Admin Review
+        </button>
+</div>
+</div>
+</main>
+<!-- Footer -->
+<footer class="bg-surface-container-low border-t border-outline-variant/20 mt-space-xl py-space-lg">
+<div class="max-w-7xl mx-auto px-space-md flex flex-col md:flex-row justify-between items-center gap-space-md text-body-sm text-on-surface-variant">
+<p>© 2023 FindIt Campus Recovery Portal. All rights reserved.</p>
+<div class="flex gap-space-lg">
+<a class="hover:text-primary transition-colors" href="#">Privacy Policy</a>
+<a class="hover:text-primary transition-colors" href="#">Safety Guidelines</a>
+<a class="hover:text-primary transition-colors" href="#">Campus Support</a>
+</div>
+</div>
+</footer>
+</body></html>

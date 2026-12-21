@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FindIt - Notifications Centre</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#45464d",
+            "on-primary-fixed-variant": "#3f465c",
+            "secondary-container": "#82f5c1",
+            "tertiary-fixed": "#d8e2ff",
+            "inverse-on-surface": "#eaf1ff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed": "#001a42",
+            "on-tertiary-container": "#3980f4",
+            "on-secondary-fixed-variant": "#005137",
+            "surface-bright": "#f8f9ff",
+            "tertiary-fixed-dim": "#adc6ff",
+            "inverse-surface": "#213145",
+            "primary-container": "#131b2e",
+            "on-secondary-container": "#00714e",
+            "outline": "#76777d",
+            "secondary-fixed-dim": "#68dba9",
+            "surface-container-low": "#eff4ff",
+            "surface-tint": "#565e74",
+            "background": "#f8f9ff",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#131b2e",
+            "primary": "#000000",
+            "primary-fixed": "#dae2fd",
+            "on-primary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface": "#f8f9ff",
+            "on-error-container": "#93000a",
+            "tertiary": "#000000",
+            "inverse-primary": "#bec6e0",
+            "tertiary-container": "#001a42",
+            "surface-dim": "#cbdbf5",
+            "on-tertiary": "#ffffff",
+            "on-background": "#0b1c30",
+            "on-tertiary-fixed-variant": "#004395",
+            "secondary": "#006c4a",
+            "error-container": "#ffdad6",
+            "surface-container-highest": "#d3e4fe",
+            "outline-variant": "#c6c6cd",
+            "on-primary-container": "#7c839b",
+            "surface-container-high": "#dce9ff",
+            "surface-variant": "#d3e4fe",
+            "surface-container": "#e5eeff",
+            "primary-fixed-dim": "#bec6e0",
+            "on-secondary-fixed": "#002114",
+            "secondary-fixed": "#85f8c4",
+            "on-surface": "#0b1c30",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-30 w-full bg-surface dark:bg-inverse-surface shadow-sm dark:shadow-none">
+<div class="flex justify-between items-center w-full px-space-md py-space-sm max-w-7xl mx-auto">
+<div class="flex items-center gap-3">
+<div class="flex items-center justify-center w-9 h-9 rounded-lg bg-primary-container text-on-primary">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary !text-on-primary" data-icon="hub">hub</span>
+</div>
+<span class="text-headline-sm font-headline-sm font-bold text-primary dark:text-inverse-primary tracking-tight">FindIt Portal</span>
+</div>
+<div class="flex items-center gap-3">
+<div class="hidden md:flex items-center bg-surface-container-low rounded-full px-3 py-1.5 w-64">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] mr-2" data-icon="search">search</span>
+<input class="bg-transparent border-none focus:ring-0 p-0 text-body-sm font-body-sm text-on-surface placeholder-on-surface-variant w-full" placeholder="Search items, claims..." type="text"/>
+</div>
+<button aria-label="Notifications" class="relative p-2 rounded-full bg-surface-container text-primary transition-all duration-200 active:scale-95">
+<span class="material-symbols-outlined" data-icon="notifications" data-weight="fill" style="font-variation-settings: 'FILL' 1;">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error" id="top-bell-badge"></span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-md text-label-md font-semibold">
+          AU
+        </div>
+</div>
+</div>
+</header>
+<div class="flex flex-1 max-w-7xl w-full mx-auto">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col w-64 h-[calc(100vh-56px)] sticky top-[56px] p-space-md bg-surface-container-low dark:bg-inverse-surface shadow-md dark:shadow-none shrink-0 justify-between">
+<div>
+<div class="flex items-center gap-3 px-3 py-3 mb-4 rounded-xl bg-surface-container-lowest shadow-sm">
+<img alt="Admin User" class="w-10 h-10 rounded-full object-cover bg-surface-container" data-alt="A clean, modern corporate headshot avatar of a campus security administrator in a crisp navy uniform shirt against a soft light-blue studio background, conveying trustworthiness and professionalism." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCj5iH479vNDaZ7akKnFKDHnpgkR4IDVVzefNBMXw2dDNymZssx5xywP3mIgWbg7sBCYIh75Dm5GVJTkx7qcJS1hAfwCTg1rHE0LhlzMgFeWF_W9KvDu9WT99RwGKDqXV5Z-UsEj3YW1UVrNPGoCfKqhLLvBiPS6iAMSlcOHSXSut3j3wX8u8z5B4FRObhFu5-OLjgI3QivNI_tcNbKDiidEhU2BvaQjT4IIWzes2NL"/>
+<div class="min-w-0">
+<p class="font-label-lg text-label-lg font-semibold text-on-surface truncate">Admin Panel</p>
+<p class="font-label-md text-label-md text-on-surface-variant truncate">Campus Security</p>
+</div>
+</div>
+<nav aria-label="Main Navigation" class="flex flex-col gap-1.5">
+<a class="flex items-center gap-3 px-3 py-2.5 bg-primary-container text-on-primary-container font-bold rounded-lg transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="inventory">inventory</span>
+<span class="font-label-md text-label-md">Inventory</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="assessment">assessment</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span class="font-label-md text-label-md">Settings</span>
+</a>
+</nav>
+</div>
+<div class="p-4 rounded-xl bg-surface-container text-on-surface">
+<div class="flex items-center gap-2 mb-1">
+<span class="material-symbols-outlined text-secondary text-[18px]" data-icon="verified_user">verified_user</span>
+<span class="font-label-md text-label-md font-semibold">System Status</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">All campus drop-boxes &amp; kiosks online.</p>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="flex-1 p-space-md md:p-space-xl min-w-0">
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Notifications</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Stay updated on potential item matches, claim verifications, and campus security messages.</p>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:opacity-95 transition-all duration-200 active:scale-[0.98] shadow-sm" id="mark-all-read-btn" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="done_all">done_all</span>
+<span>Mark all as read</span>
+</button>
+<a class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label-lg text-label-lg transition-colors" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="tune">tune</span>
+<span>Notification Settings</span>
+</a>
+</div>
+</div>
+<!-- Filter Pills -->
+<div aria-label="Notification filters" class="flex flex-wrap items-center gap-2 mb-6" id="filter-pills" role="tablist">
+<button aria-selected="true" class="filter-pill px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-primary-container text-on-primary transition-all duration-200" data-filter="all" role="tab">All</button>
+<button aria-selected="false" class="filter-pill px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container transition-all duration-200 shadow-sm" data-filter="unread" id="unread-pill" role="tab">Unread (4)</button>
+<button aria-selected="false" class="filter-pill px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container transition-all duration-200 shadow-sm" data-filter="matches" role="tab">Matches</button>
+<button aria-selected="false" class="filter-pill px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container transition-all duration-200 shadow-sm" data-filter="claims" role="tab">Claims</button>
+<button aria-selected="false" class="filter-pill px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container transition-all duration-200 shadow-sm" data-filter="messages" role="tab">Messages</button>
+<button aria-selected="false" class="filter-pill px-4 py-1.5 rounded-full font-label-lg text-label-lg bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container transition-all duration-200 shadow-sm" data-filter="status" role="tab">Status Updates</button>
+</div>
+<!-- Chronological List of Notification Cards -->
+<div class="flex flex-col gap-3" id="notifications-list">
+<!-- Notification 1: Match (Unread) -->
+<article class="notification-card group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all duration-200 border border-outline-variant/30" data-category="matches" data-unread="true">
+<div class="flex items-start gap-4">
+<div class="relative shrink-0 mt-0.5">
+<div class="w-11 h-11 rounded-xl bg-secondary-container/60 text-on-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]" data-icon="auto_awesome">auto_awesome</span>
+</div>
+<span class="unread-dot absolute -top-1 -left-1 w-3 h-3 rounded-full bg-secondary ring-2 ring-surface-container-lowest"></span>
+</div>
+<div class="min-w-0">
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Potential Match Found for MacBook Pro M1</h2>
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold">94% Match</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">A silver 14-inch MacBook Pro turned in at Science Library Desk matches your lost item report #LF-2049.</p>
+<div class="flex items-center gap-3 mt-2">
+<span class="font-label-md text-label-md text-outline">5m ago</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Science Library Desk</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 sm:shrink-0 pl-15 sm:pl-0">
+<button class="action-btn px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:opacity-95 transition-all duration-200 active:scale-[0.98]" type="button">Review Match</button>
+</div>
+</article>
+<!-- Notification 2: Claim (Unread) -->
+<article class="notification-card group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all duration-200 border border-outline-variant/30" data-category="claims" data-unread="true">
+<div class="flex items-start gap-4">
+<div class="relative shrink-0 mt-0.5">
+<div class="w-11 h-11 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]" data-icon="verified_user">verified_user</span>
+</div>
+<span class="unread-dot absolute -top-1 -left-1 w-3 h-3 rounded-full bg-secondary ring-2 ring-surface-container-lowest"></span>
+</div>
+<div class="min-w-0">
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Claim Verification Requested for Black Leather Wallet</h2>
+<span class="px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm font-semibold">Action Required</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Student ID verification and proof of ownership are needed to finalize claim #CL-8812.</p>
+<div class="flex items-center gap-3 mt-2">
+<span class="font-label-md text-label-md text-outline">2h ago</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Student Union Office</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 sm:shrink-0 pl-15 sm:pl-0">
+<button class="action-btn px-4 py-2 rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:opacity-95 transition-all duration-200 active:scale-[0.98]" type="button">View Claim</button>
+</div>
+</article>
+<!-- Notification 3: Message (Unread) -->
+<article class="notification-card group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all duration-200 border border-outline-variant/30" data-category="messages" data-unread="true">
+<div class="flex items-start gap-4">
+<div class="relative shrink-0 mt-0.5">
+<div class="w-11 h-11 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]" data-icon="chat_bubble">chat_bubble</span>
+</div>
+<span class="unread-dot absolute -top-1 -left-1 w-3 h-3 rounded-full bg-secondary ring-2 ring-surface-container-lowest"></span>
+</div>
+<div class="min-w-0">
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">New Message from Officer Miller</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">"Hi there, we have secured your item at the North Gate Security Booth. You can pick it up until 6:00 PM today."</p>
+<div class="flex items-center gap-3 mt-2">
+<span class="font-label-md text-label-md text-outline">3h ago</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-md text-label-md text-on-surface-variant">North Gate Security</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 sm:shrink-0 pl-15 sm:pl-0">
+<button class="action-btn px-4 py-2 rounded-lg bg-surface-container text-on-surface font-label-lg text-label-lg hover:bg-surface-container-high transition-all duration-200 active:scale-[0.98]" type="button">Open Chat</button>
+</div>
+</article>
+<!-- Notification 4: Status Update (Unread) -->
+<article class="notification-card group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all duration-200 border border-outline-variant/30" data-category="status" data-unread="true">
+<div class="flex items-start gap-4">
+<div class="relative shrink-0 mt-0.5">
+<div class="w-11 h-11 rounded-xl bg-secondary-container/60 text-on-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]" data-icon="check_circle">check_circle</span>
+</div>
+<span class="unread-dot absolute -top-1 -left-1 w-3 h-3 rounded-full bg-secondary ring-2 ring-surface-container-lowest"></span>
+</div>
+<div class="min-w-0">
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Item Status Updated: Hydro Flask Water Bottle</h2>
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold">Ready for Pickup</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Your claim has been approved. Please bring your campus ID to the Recreation Center Front Desk.</p>
+<div class="flex items-center gap-3 mt-2">
+<span class="font-label-md text-label-md text-outline">5h ago</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Recreation Center</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 sm:shrink-0 pl-15 sm:pl-0">
+<button class="action-btn px-4 py-2 rounded-lg bg-surface-container text-on-surface font-label-lg text-label-lg hover:bg-surface-container-high transition-all duration-200 active:scale-[0.98]" type="button">View Details</button>
+</div>
+</article>
+<!-- Notification 5: Match (Read) -->
+<article class="notification-card group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-surface-container-low/70 hover:bg-surface-container-lowest transition-all duration-200 border border-outline-variant/20" data-category="matches" data-unread="false">
+<div class="flex items-start gap-4">
+<div class="relative shrink-0 mt-0.5">
+<div class="w-11 h-11 rounded-xl bg-surface-container text-on-surface-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]" data-icon="auto_awesome">auto_awesome</span>
+</div>
+</div>
+<div class="min-w-0">
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Potential Match Found for AirPods Pro (2nd Gen)</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Found near Engineering Hall Room 302. Serial number prefix matches your registered device.</p>
+<div class="flex items-center gap-3 mt-2">
+<span class="font-label-md text-label-md text-outline">Yesterday</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Engineering Hall</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 sm:shrink-0 pl-15 sm:pl-0">
+<button class="action-btn px-4 py-2 rounded-lg bg-surface-container text-on-surface font-label-lg text-label-lg hover:bg-surface-container-high transition-all duration-200 active:scale-[0.98]" type="button">Review Match</button>
+</div>
+</article>
+<!-- Notification 6: Status Update (Read) -->
+<article class="notification-card group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-xl bg-surface-container-low/70 hover:bg-surface-container-lowest transition-all duration-200 border border-outline-variant/20" data-category="status" data-unread="false">
+<div class="flex items-start gap-4">
+<div class="relative shrink-0 mt-0.5">
+<div class="w-11 h-11 rounded-xl bg-surface-container text-on-surface-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]" data-icon="check_circle">check_circle</span>
+</div>
+</div>
+<div class="min-w-0">
+<div class="flex flex-wrap items-center gap-2 mb-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Report Archived: TI-84 Plus Calculator</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Item was successfully returned to owner on Oct 14. Thank you for using FindIt Portal.</p>
+<div class="flex items-center gap-3 mt-2">
+<span class="font-label-md text-label-md text-outline">2 days ago</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Main Campus Hub</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 sm:shrink-0 pl-15 sm:pl-0">
+<button class="action-btn px-4 py-2 rounded-lg bg-surface-container text-on-surface font-label-lg text-label-lg hover:bg-surface-container-high transition-all duration-200 active:scale-[0.98]" type="button">View Details</button>
+</div>
+</article>
+</div>
+<!-- Empty State (Hidden by default) -->
+<div class="hidden flex-col items-center justify-center py-16 px-4 text-center rounded-xl bg-surface-container-lowest border border-outline-variant/30" id="empty-state">
+<div class="w-14 h-14 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant mb-3">
+<span class="material-symbols-outlined text-[28px]" data-icon="notifications_off">notifications_off</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">No notifications found</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 max-w-sm">There are no notifications matching the selected filter right now.</p>
+</div>
+</main>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const filterPills = document.querySelectorAll('.filter-pill');
+      const cards = document.querySelectorAll('.notification-card');
+      const markAllReadBtn = document.getElementById('mark-all-read-btn');
+      const unreadPill = document.getElementById('unread-pill');
+      const topBellBadge = document.getElementById('top-bell-badge');
+      const emptyState = document.getElementById('empty-state');
+
+      let currentFilter = 'all';
+
+      function updateUnreadCount() {
+        const unreadCount = document.querySelectorAll('.notification-card[data-unread="true"]').length;
+        unreadPill.textContent = `Unread (${unreadCount})`;
+        if (unreadCount === 0 && topBellBadge) {
+          topBellBadge.classList.add('hidden');
+        }
+      }
+
+      function applyFilter(filter) {
+        currentFilter = filter;
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+          const category = card.getAttribute('data-category');
+          const isUnread = card.getAttribute('data-unread') === 'true';
+
+          let shouldShow = false;
+          if (filter === 'all') {
+            shouldShow = true;
+          } else if (filter === 'unread') {
+            shouldShow = isUnread;
+          } else {
+            shouldShow = category === filter;
+          }
+
+          if (shouldShow) {
+            card.classList.remove('hidden');
+            visibleCount++;
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+
+        if (visibleCount === 0) {
+          emptyState.classList.remove('hidden');
+          emptyState.classList.add('flex');
+        } else {
+          emptyState.classList.add('hidden');
+          emptyState.classList.remove('flex');
+        }
+      }
+
+      filterPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          filterPills.forEach(p => {
+            p.classList.remove('bg-primary-container', 'text-on-primary');
+            p.classList.add('bg-surface-container-lowest', 'text-on-surface-variant', 'hover:bg-surface-container', 'shadow-sm');
+            p.setAttribute('aria-selected', 'false');
+          });
+
+          pill.classList.add('bg-primary-container', 'text-on-primary');
+          pill.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant', 'hover:bg-surface-container', 'shadow-sm');
+          pill.setAttribute('aria-selected', 'true');
+
+          applyFilter(pill.getAttribute('data-filter'));
+        });
+      });
+
+      function markCardAsRead(card) {
+        if (card.getAttribute('data-unread') === 'true') {
+          card.setAttribute('data-unread', 'false');
+          const dot = card.querySelector('.unread-dot');
+          if (dot) dot.remove();
+          card.classList.remove('bg-surface-container-lowest', 'shadow-sm', 'border-outline-variant/30');
+          card.classList.add('bg-surface-container-low/70', 'border-outline-variant/20');
+          updateUnreadCount();
+          if (currentFilter === 'unread') {
+            applyFilter('unread');
+          }
+        }
+      }
+
+      markAllReadBtn.addEventListener('click', () => {
+        cards.forEach(card => markCardAsRead(card));
+      });
+
+      cards.forEach(card => {
+        const btn = card.querySelector('.action-btn');
+        if (btn) {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            markCardAsRead(card);
+          });
+        }
+      });
+    });
+  </script>
+</body></html>
