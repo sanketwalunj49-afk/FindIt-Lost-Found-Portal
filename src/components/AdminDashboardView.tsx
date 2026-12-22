@@ -12,7 +12,7 @@ import {
   UserX,
 } from 'lucide-react';
 import { useFindIt } from '../context/FindItContext';
-import { CommunityType, UserRole } from '../types/findit';
+import { CommunityType } from '../types/findit';
 
 type AdminTab = 'moderation' | 'items' | 'custody' | 'users' | 'reports' | 'governance';
 
@@ -21,12 +21,15 @@ export const AdminDashboardView: React.FC = () => {
     currentUser,
     activeCommunity,
     communities,
-    users,
+    allCommunities,
+    communityMembers,
     communityItems,
     communityClaims,
     communityDropOffPoints,
     communityModerationCases,
     communityAuditLogs,
+    adminError,
+    refreshAdminData,
     openItemDetail,
     setScreen,
     logout,
@@ -37,11 +40,14 @@ export const AdminDashboardView: React.FC = () => {
     adminResolveModerationCase,
     adminToggleUserSuspension,
     adminApproveUser,
+    adminWarnUser,
+    superAdminLockAccount,
     adminChangeUserRole,
     adminSaveDropOffPoint,
     adminToggleDropOffActive,
     adminUpdateCommunitySettings,
     superAdminCreateCommunity,
+    superAdminUpdateCommunity,
   } = useFindIt();
 
   const [tab, setTab] = useState<AdminTab>('moderation');
@@ -69,7 +75,13 @@ export const AdminDashboardView: React.FC = () => {
   const [newCommShort, setNewCommShort] = useState('');
   const [newCommType, setNewCommType] = useState<CommunityType>('college');
   const [newCommDomains, setNewCommDomains] = useState('');
+  const [newCommZones, setNewCommZones] = useState('Main Lobby, Central Library, North Gate');
+  const [newCommAdminEmail, setNewCommAdminEmail] = useState('');
+  const [newCommAdminName, setNewCommAdminName] = useState('');
   const [superError, setSuperError] = useState<string | null>(null);
+  const [superNotice, setSuperNotice] = useState<string | null>(null);
+  const [userActionError, setUserActionError] = useState<string | null>(null);
+  const [policyError, setPolicyError] = useState<string | null>(null);
 
   if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'super_admin')) {
     return (
@@ -131,15 +143,14 @@ export const AdminDashboardView: React.FC = () => {
 
   const communityUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
-    return users.filter((u) => {
-      if (!u.communityIds.includes(activeCommunity.id)) return false;
+    return communityMembers.filter((u) => {
       if (q) {
         const hay = `${u.displayName} ${u.email} ${u.role} ${u.status}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [users, activeCommunity.id, userSearch]);
+  }, [communityMembers, userSearch]);
 
   // FR-ADM-09: Export community CSV excluding private identifying details
   const handleExportCsv = () => {
@@ -175,27 +186,41 @@ export const AdminDashboardView: React.FC = () => {
     setDropLocation('');
   };
 
-  const handleCreateCommunity = (e: React.FormEvent) => {
+  const handleCreateCommunity = async (e: React.FormEvent) => {
     e.preventDefault();
     setSuperError(null);
+    setSuperNotice(null);
     const domains = newCommDomains
       .split(',')
       .map((d) => d.trim().toLowerCase().replace(/^@/, ''))
       .filter(Boolean);
-    const res = superAdminCreateCommunity({
+    const zones = newCommZones
+      .split(',')
+      .map((z) => z.trim())
+      .filter(Boolean);
+    const res = await superAdminCreateCommunity({
       name: newCommName,
       shortName: newCommShort || newCommName,
       type: newCommType,
       allowedDomains: domains,
-      zones: ['Main Lobby', 'Central Library', 'North Gate'],
+      zones: zones.length > 0 ? zones : ['Main Campus'],
+      initialAdminEmail: newCommAdminEmail.trim() || undefined,
+      initialAdminName: newCommAdminName.trim() || undefined,
     });
     if (!res.ok) {
       setSuperError(res.error || 'Could not create community.');
       return;
     }
+    setSuperNotice(
+      res.invitedAdminEmail
+        ? `Community created. Invitation emailed to ${res.invitedAdminEmail}.`
+        : 'Community created successfully.'
+    );
     setNewCommName('');
     setNewCommShort('');
     setNewCommDomains('');
+    setNewCommAdminEmail('');
+    setNewCommAdminName('');
   };
 
   return (
@@ -239,6 +264,22 @@ export const AdminDashboardView: React.FC = () => {
       </div>
 
       {/* KPI Strip */}
+      {adminError && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-crimson-soft border border-crimson/30 text-crimson text-xs flex items-center justify-between gap-3"
+        >
+          <span>{adminError}</span>
+          <button
+            type="button"
+            onClick={() => void refreshAdminData()}
+            className="px-2.5 py-1 rounded bg-white text-navy font-semibold cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-surface-lowest border border-outline-variant/60 rounded-xl p-4">
           <p className="text-xs text-on-surface-variant">Open Community Items</p>
@@ -444,9 +485,7 @@ export const AdminDashboardView: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/30">
-                  {users
-                    .filter((u) => u.communityIds.includes(activeCommunity.id))
-                    .map((u) => (
+                  {communityMembers.map((u) => (
                       <tr key={u.id}>
                         <td className="py-2.5 pr-4 font-semibold text-navy">{u.displayName}</td>
                         <td className="py-2.5 pr-4 capitalize">{u.role.replace('_', ' ')}</td>
@@ -698,6 +737,28 @@ export const AdminDashboardView: React.FC = () => {
             </div>
           </div>
 
+          <div className="space-y-2">
+            <label htmlFor="admin-member-reason" className="sr-only">
+              Mandatory reason for member actions
+            </label>
+            <input
+              id="admin-member-reason"
+              type="text"
+              value={reasonInput}
+              onChange={(e) => {
+                setReasonInput(e.target.value);
+                setUserActionError(null);
+              }}
+              placeholder="Mandatory reason for warn / suspend / reinstate / role change / lock..."
+              className="w-full px-3 py-2 text-xs bg-surface border border-outline-variant rounded-lg"
+            />
+            {userActionError && (
+              <p role="alert" className="text-xs text-crimson font-semibold">
+                {userActionError}
+              </p>
+            )}
+          </div>
+
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
@@ -711,72 +772,116 @@ export const AdminDashboardView: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/30">
-                {communityUsers.map((u) => (
-                  <tr key={u.id} className="hover:bg-surface-low/50">
-                    <td className="py-2.5 pr-4">
-                      <p className="font-semibold text-navy">{u.displayName}</p>
-                      <p className="text-[11px] text-on-surface-variant">{u.titleOrUnit}</p>
-                    </td>
-                    <td className="py-2.5 pr-4 font-mono text-on-surface-variant">{u.email}</td>
-                    <td className="py-2.5 pr-4">
-                      {currentUser.role === 'super_admin' && u.id !== currentUser.id ? (
-                        <select
-                          aria-label={`Change role for ${u.displayName}`}
-                          value={u.role}
-                          onChange={(e) => adminChangeUserRole(u.id, e.target.value as UserRole)}
-                          className="px-2 py-1 bg-surface border border-outline-variant rounded text-xs capitalize"
-                        >
-                          <option value="member">member</option>
-                          <option value="admin">admin</option>
-                          <option value="super_admin">super admin</option>
-                        </select>
-                      ) : (
-                        <span className="capitalize">{u.role.replace('_', ' ')}</span>
-                      )}
-                    </td>
-                    <td className="py-2.5 pr-4 font-mono tabular-nums">{u.trustScore}/100</td>
-                    <td className="py-2.5 pr-4">
-                      <span
-                        className={`px-2 py-0.5 rounded font-mono capitalize ${
-                          u.status === 'active'
-                            ? 'bg-emerald-soft text-emerald'
-                            : u.status === 'pending'
-                            ? 'bg-amber-soft text-amber'
-                            : 'bg-crimson-soft text-crimson'
-                        }`}
-                      >
-                        {u.status}
-                      </span>
-                    </td>
-                    <td className="py-2.5 text-right space-x-2 whitespace-nowrap">
-                      {u.status === 'pending' && (
-                        <button
-                          type="button"
-                          onClick={() => adminApproveUser(u.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald text-white font-semibold rounded cursor-pointer"
-                        >
-                          <UserCheck className="w-3 h-3" />
-                          <span>Approve</span>
-                        </button>
-                      )}
-                      {u.id !== currentUser.id && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            adminToggleUserSuspension(
-                              u.id,
-                              reasonInput || 'Admin policy enforcement'
-                            )
-                          }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded hover:border-crimson hover:text-crimson cursor-pointer"
-                        >
-                          <UserX className="w-3 h-3" />
-                          <span>{u.status === 'suspended' ? 'Reinstate' : 'Suspend'}</span>
-                        </button>
-                      )}
+                {communityUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-6 text-center text-on-surface-variant">
+                      No members found matching your filter.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  communityUsers.map((u) => (
+                    <tr key={u.id} className="hover:bg-surface-low/50">
+                      <td className="py-2.5 pr-4">
+                        <p className="font-semibold text-navy">{u.displayName}</p>
+                        <p className="text-[11px] text-on-surface-variant">{u.titleOrUnit}</p>
+                      </td>
+                      <td className="py-2.5 pr-4 font-mono text-on-surface-variant">{u.email}</td>
+                      <td className="py-2.5 pr-4">
+                        {currentUser.role === 'super_admin' && u.id !== currentUser.id && u.role !== 'super_admin' ? (
+                          <select
+                            aria-label={`Change role for ${u.displayName}`}
+                            value={u.role}
+                            onChange={(e) => {
+                              setUserActionError(null);
+                              void adminChangeUserRole(
+                                u.id,
+                                e.target.value as 'member' | 'admin',
+                                reasonInput
+                              ).then((r) => {
+                                if (!r.ok) setUserActionError(r.error || 'Role update failed.');
+                              });
+                            }}
+                            className="px-2 py-1 bg-surface border border-outline-variant rounded text-xs capitalize"
+                          >
+                            <option value="member">member</option>
+                            <option value="admin">admin</option>
+                          </select>
+                        ) : (
+                          <span className="capitalize">{u.role.replace('_', ' ')}</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 pr-4 font-mono tabular-nums">{u.trustScore}/100</td>
+                      <td className="py-2.5 pr-4">
+                        <span
+                          className={`px-2 py-0.5 rounded font-mono capitalize ${
+                            u.status === 'active'
+                              ? 'bg-emerald-soft text-emerald'
+                              : u.status === 'pending'
+                              ? 'bg-amber-soft text-amber'
+                              : 'bg-crimson-soft text-crimson'
+                          }`}
+                        >
+                          {u.status}
+                        </span>
+                      </td>
+                      <td className="py-2.5 text-right space-x-1.5 whitespace-nowrap">
+                        {u.status === 'pending' && (
+                          <button
+                            type="button"
+                            onClick={() => void adminApproveUser(u.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald text-white font-semibold rounded cursor-pointer"
+                          >
+                            <UserCheck className="w-3 h-3" />
+                            <span>Approve</span>
+                          </button>
+                        )}
+                        {u.id !== currentUser.id && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setUserActionError(null);
+                                void adminWarnUser(u.id, reasonInput).then((r) => {
+                                  if (!r.ok) setUserActionError(r.error || 'Warning failed.');
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 border border-outline-variant rounded hover:border-amber hover:text-amber cursor-pointer"
+                            >
+                              <span>Warn</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setUserActionError(null);
+                                void adminToggleUserSuspension(u.id, reasonInput).then((r) => {
+                                  if (!r.ok) setUserActionError(r.error || 'Status update failed.');
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 border border-outline-variant rounded hover:border-crimson hover:text-crimson cursor-pointer"
+                            >
+                              <UserX className="w-3 h-3" />
+                              <span>{u.status === 'suspended' ? 'Reinstate' : 'Suspend'}</span>
+                            </button>
+                            {currentUser.role === 'super_admin' && u.role !== 'super_admin' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setUserActionError(null);
+                                  void superAdminLockAccount(u.id, reasonInput).then((r) => {
+                                    if (!r.ok) setUserActionError(r.error || 'Lock failed.');
+                                  });
+                                }}
+                                className="inline-flex items-center gap-1 px-2 py-1 bg-crimson-soft text-crimson font-semibold rounded hover:opacity-90 cursor-pointer"
+                              >
+                                <span>Lock Global</span>
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -993,19 +1098,43 @@ export const AdminDashboardView: React.FC = () => {
                     className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-lg font-mono tabular-nums"
                   />
                 </div>
+                <div>
+                  <label htmlFor="policy-reason" className="block font-semibold mb-1">
+                    Change Reason (Required for Audit)
+                  </label>
+                  <input
+                    id="policy-reason"
+                    type="text"
+                    value={reasonInput}
+                    onChange={(e) => {
+                      setReasonInput(e.target.value);
+                      setPolicyError(null);
+                    }}
+                    placeholder="Why are these policies changing?"
+                    className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-lg"
+                  />
+                </div>
+                {policyError && (
+                  <p role="alert" className="text-crimson font-semibold">
+                    {policyError}
+                  </p>
+                )}
                 <button
                   type="button"
-                  onClick={() =>
-                    adminUpdateCommunitySettings(
+                  onClick={() => {
+                    setPolicyError(null);
+                    void adminUpdateCommunitySettings(
                       {
                         ...activeCommunity.settings,
                         expiryDays,
                         maxPostsPerDay,
                         maxOpenClaims,
                       },
-                      reasonInput || 'Updated policy thresholds'
-                    )
-                  }
+                      reasonInput
+                    ).then((r) => {
+                      if (!r.ok) setPolicyError(r.error || 'Could not save policies.');
+                    });
+                  }}
                   className="w-full py-2 bg-navy text-white font-semibold rounded-lg hover:bg-cobalt cursor-pointer"
                 >
                   Save Community Policies
@@ -1021,7 +1150,9 @@ export const AdminDashboardView: React.FC = () => {
                   <span>Super Admin Community Onboarding</span>
                 </h2>
                 <span className="text-xs font-mono text-on-surface-variant tabular-nums">
-                  {communities.length} active tenants
+                  {currentUser.role === 'super_admin'
+                    ? `${allCommunities.length} total tenants`
+                    : `${communities.length} active tenants`}
                 </span>
               </div>
 
@@ -1029,52 +1160,172 @@ export const AdminDashboardView: React.FC = () => {
                 <div className="p-4 bg-surface-low rounded-lg text-xs text-on-surface-variant flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 text-amber shrink-0" />
                   <span>
-                    Switch demo role to Super Admin (Jordan Davis) in the sidebar to onboard new
-                    communities.
+                    Platform Super Admin permissions are required to onboard new communities.
                   </span>
                 </div>
               ) : (
-                <form onSubmit={handleCreateCommunity} noValidate className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <input
-                    type="text"
-                    value={newCommName}
-                    onChange={(e) => setNewCommName(e.target.value)}
-                    placeholder="Community full name (e.g., Oakwood College)"
-                    className="px-3 py-2 bg-surface border border-outline-variant rounded-lg"
-                  />
-                  <input
-                    type="text"
-                    value={newCommShort}
-                    onChange={(e) => setNewCommShort(e.target.value)}
-                    placeholder="Short label (e.g., Oakwood)"
-                    className="px-3 py-2 bg-surface border border-outline-variant rounded-lg"
-                  />
-                  <select
-                    value={newCommType}
-                    onChange={(e) => setNewCommType(e.target.value as CommunityType)}
-                    className="px-3 py-2 bg-surface border border-outline-variant rounded-lg"
-                  >
-                    <option value="college">College / University</option>
-                    <option value="company">Company / Office</option>
-                    <option value="public">City / Public</option>
-                  </select>
-                  <input
-                    type="text"
-                    value={newCommDomains}
-                    onChange={(e) => setNewCommDomains(e.target.value)}
-                    placeholder="Allowed domains (comma-separated, e.g., oakwood.edu)"
-                    className="px-3 py-2 bg-surface border border-outline-variant rounded-lg"
-                  />
-                  {superError && (
-                    <p className="sm:col-span-2 text-crimson font-semibold">{superError}</p>
-                  )}
-                  <button
-                    type="submit"
-                    className="sm:col-span-2 py-2 bg-cobalt text-white font-semibold rounded-lg hover:opacity-95 cursor-pointer"
-                  >
-                    Create Isolated Community Tenant
-                  </button>
-                </form>
+                <div className="space-y-4">
+                  <form onSubmit={handleCreateCommunity} noValidate className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <input
+                      type="text"
+                      value={newCommName}
+                      onChange={(e) => setNewCommName(e.target.value)}
+                      placeholder="Community full name (e.g., Oakwood College)"
+                      className="px-3 py-2 bg-surface border border-outline-variant rounded-lg"
+                    />
+                    <input
+                      type="text"
+                      value={newCommShort}
+                      onChange={(e) => setNewCommShort(e.target.value)}
+                      placeholder="Short label (e.g., Oakwood)"
+                      className="px-3 py-2 bg-surface border border-outline-variant rounded-lg"
+                    />
+                    <select
+                      value={newCommType}
+                      onChange={(e) => setNewCommType(e.target.value as CommunityType)}
+                      className="px-3 py-2 bg-surface border border-outline-variant rounded-lg"
+                    >
+                      <option value="college">College / University</option>
+                      <option value="company">Company / Office</option>
+                      <option value="public">City / Public</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={newCommDomains}
+                      onChange={(e) => setNewCommDomains(e.target.value)}
+                      placeholder="Allowed domains (comma-separated, e.g., oakwood.edu)"
+                      className="px-3 py-2 bg-surface border border-outline-variant rounded-lg"
+                    />
+                    <input
+                      type="text"
+                      value={newCommZones}
+                      onChange={(e) => setNewCommZones(e.target.value)}
+                      placeholder="Campus zones (comma-separated)"
+                      className="sm:col-span-2 px-3 py-2 bg-surface border border-outline-variant rounded-lg"
+                    />
+                    <input
+                      type="text"
+                      value={newCommAdminName}
+                      onChange={(e) => setNewCommAdminName(e.target.value)}
+                      placeholder="Initial admin name (optional)"
+                      className="px-3 py-2 bg-surface border border-outline-variant rounded-lg"
+                    />
+                    <input
+                      type="email"
+                      value={newCommAdminEmail}
+                      onChange={(e) => setNewCommAdminEmail(e.target.value)}
+                      placeholder="Initial admin email (optional)"
+                      className="px-3 py-2 bg-surface border border-outline-variant rounded-lg"
+                    />
+                    {superNotice && (
+                      <p className="sm:col-span-2 text-emerald font-semibold">{superNotice}</p>
+                    )}
+                    {superError && (
+                      <p role="alert" className="sm:col-span-2 text-crimson font-semibold">
+                        {superError}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      className="sm:col-span-2 py-2 bg-cobalt text-white font-semibold rounded-lg hover:opacity-95 cursor-pointer"
+                    >
+                      Create Isolated Community Tenant
+                    </button>
+                  </form>
+
+                  {/* Platform Community Directory */}
+                  <div className="pt-3 border-t border-outline-variant/40 space-y-2 text-xs">
+                    <p className="font-semibold text-navy">All Communities (Suspend / Reactivate / Archive)</p>
+                    <div className="space-y-1.5 max-h-56 overflow-y-auto">
+                      {allCommunities.map((comm) => (
+                        <div
+                          key={comm.id}
+                          className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-surface-low"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-navy truncate">{comm.name}</p>
+                            <p className="text-[11px] font-mono text-on-surface-variant">
+                              {comm.type} · {comm.memberCount} members ·{' '}
+                              <span
+                                className={
+                                  comm.status === 'active'
+                                    ? 'text-emerald'
+                                    : comm.status === 'suspended'
+                                    ? 'text-amber'
+                                    : 'text-crimson'
+                                }
+                              >
+                                {comm.status}
+                              </span>
+                            </p>
+                          </div>
+                          <div className="flex gap-1.5 shrink-0">
+                            {comm.status !== 'active' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const reason = reasonInput.trim();
+                                  if (reason.length < 2) {
+                                    setSuperError('Enter a reason above before changing community status.');
+                                    return;
+                                  }
+                                  setSuperError(null);
+                                  void superAdminUpdateCommunity(comm.id, {
+                                    status: 'active',
+                                    reason,
+                                  });
+                                }}
+                                className="px-2 py-1 rounded bg-emerald-soft text-emerald font-semibold cursor-pointer"
+                              >
+                                Activate
+                              </button>
+                            )}
+                            {comm.status === 'active' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const reason = reasonInput.trim();
+                                  if (reason.length < 2) {
+                                    setSuperError('Enter a reason above before suspending a community.');
+                                    return;
+                                  }
+                                  setSuperError(null);
+                                  void superAdminUpdateCommunity(comm.id, {
+                                    status: 'suspended',
+                                    reason,
+                                  });
+                                }}
+                                className="px-2 py-1 rounded bg-amber-soft text-amber font-semibold cursor-pointer"
+                              >
+                                Suspend
+                              </button>
+                            )}
+                            {comm.status !== 'archived' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const reason = reasonInput.trim();
+                                  if (reason.length < 2) {
+                                    setSuperError('Enter a reason above before archiving a community.');
+                                    return;
+                                  }
+                                  setSuperError(null);
+                                  void superAdminUpdateCommunity(comm.id, {
+                                    status: 'archived',
+                                    reason,
+                                  });
+                                }}
+                                className="px-2 py-1 rounded bg-crimson-soft text-crimson font-semibold cursor-pointer"
+                              >
+                                Archive
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
           </div>
@@ -1089,33 +1340,56 @@ export const AdminDashboardView: React.FC = () => {
                 <thead>
                   <tr className="border-b border-outline-variant/60 text-on-surface-variant">
                     <th className="py-2 pr-4">Timestamp (UTC)</th>
-                    <th className="py-2 pr-4">Actor</th>
+                    <th className="py-2 pr-4">Actor &amp; Device</th>
                     <th className="py-2 pr-4">Action</th>
                     <th className="py-2 pr-4">Target</th>
-                    <th className="py-2">Details &amp; Reason</th>
+                    <th className="py-2">Details, Changes &amp; Reason</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant/30">
-                  {communityAuditLogs.map((log) => (
-                    <tr key={log.id}>
-                      <td className="py-2.5 pr-4 font-mono tabular-nums text-on-surface-variant whitespace-nowrap">
-                        {new Date(log.timestamp).toLocaleString()}
-                      </td>
-                      <td className="py-2.5 pr-4 font-semibold text-navy whitespace-nowrap">
-                        {log.actorName}
-                      </td>
-                      <td className="py-2.5 pr-4 font-mono text-cobalt whitespace-nowrap">
-                        {log.action}
-                      </td>
-                      <td className="py-2.5 pr-4 font-mono whitespace-nowrap">
-                        {log.targetEntity} ({log.targetId})
-                      </td>
-                      <td className="py-2.5 text-on-surface-variant">
-                        {log.details}
-                        {log.reason ? ` · Reason: ${log.reason}` : ''}
+                  {communityAuditLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-6 text-center text-on-surface-variant">
+                        No audit events recorded for this community yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    communityAuditLogs.map((log) => (
+                      <tr key={log.id}>
+                        <td className="py-2.5 pr-4 font-mono tabular-nums text-on-surface-variant whitespace-nowrap">
+                          {new Date(log.timestamp).toLocaleString()}
+                        </td>
+                        <td className="py-2.5 pr-4 whitespace-nowrap">
+                          <span className="font-semibold text-navy">{log.actorName}</span>
+                          {log.deviceClass && log.deviceClass !== 'unknown' && (
+                            <span className="ml-1.5 text-[10px] font-mono text-on-surface-variant">
+                              ({log.deviceClass})
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 pr-4 font-mono text-cobalt whitespace-nowrap">
+                          {log.action}
+                        </td>
+                        <td className="py-2.5 pr-4 font-mono whitespace-nowrap">
+                          {log.targetEntity} ({log.targetId})
+                        </td>
+                        <td className="py-2.5 text-on-surface-variant">
+                          <div>{log.details}</div>
+                          {(log.previousValue !== undefined || log.newValue !== undefined) && (
+                            <div className="text-[11px] font-mono mt-0.5 text-navy/80">
+                              {log.previousValue !== undefined
+                                ? `${JSON.stringify(log.previousValue)} → `
+                                : ''}
+                              {log.newValue !== undefined ? JSON.stringify(log.newValue) : ''}
+                            </div>
+                          )}
+                          {log.reason && (
+                            <div className="text-[11px] mt-0.5">Reason: {log.reason}</div>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

@@ -20,7 +20,15 @@ import { UserPanelView } from './components/UserPanelView';
 import { FindItProvider, useFindIt } from './context/FindItContext';
 
 const FindItRouter: React.FC = () => {
-  const { currentUser, screen } = useFindIt();
+  const { currentUser, screen, authLoading } = useFindIt();
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-surface flex items-center justify-center text-sm text-on-surface-variant">
+        Restoring FindIt session...
+      </div>
+    );
+  }
 
   if (screen === 'landing') {
     return <LandingView />;

@@ -70,14 +70,36 @@ export interface CommunitySettings {
 
 export interface Community {
   id: string;
+  slug?: string;
   name: string;
   shortName: string;
   type: CommunityType;
   allowedDomains: string[];
   zones: string[];
-  status: 'active' | 'suspended';
+  status: 'active' | 'suspended' | 'archived';
   memberCount: number;
   settings: CommunitySettings;
+}
+
+export interface CommunityMember {
+  id: string;
+  displayName: string;
+  email: string;
+  role: UserRole;
+  status: 'pending' | 'active' | 'suspended';
+  trustScore: number;
+  initials: string;
+  titleOrUnit: string;
+  joinedAt: string | null;
+}
+
+export interface MembershipRecord {
+  id: string;
+  communityId: string;
+  role: UserRole;
+  status: 'pending' | 'active' | 'suspended';
+  verifiedEmail: string;
+  joinedAt: string | null;
 }
 
 export interface NotificationPreferences {
@@ -99,7 +121,8 @@ export interface User {
   communityIds: string[];
   activeCommunityId: string;
   status: 'active' | 'pending' | 'suspended';
-  trustScore: number;
+  /** Admin-visible only (FR-TRUST-04). */
+  trustScore?: number;
   initials: string;
   titleOrUnit: string;
   notificationPrefs: NotificationPreferences;
@@ -232,8 +255,11 @@ export interface AuditLogEntry {
   action: string;
   targetEntity: string;
   targetId: string;
+  previousValue?: unknown;
+  newValue?: unknown;
   reason?: string;
   details: string;
+  deviceClass?: 'mobile' | 'tablet' | 'desktop' | 'api' | 'unknown';
   timestamp: string;
 }
 

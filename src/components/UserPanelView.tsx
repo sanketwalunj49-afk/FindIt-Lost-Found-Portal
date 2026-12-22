@@ -93,10 +93,12 @@ export const UserPanelView: React.FC = () => {
               <h1 className="text-xl sm:text-2xl font-display font-bold tracking-tight truncate">
                 Welcome back, {currentUser.displayName}
               </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald/25 text-emerald-soft text-[11px] font-mono">
-                <ShieldCheck className="w-3 h-3" />
-                Trust {currentUser.trustScore}/100
-              </span>
+              {currentUser.trustScore !== undefined && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald/25 text-emerald-soft text-[11px] font-mono">
+                  <ShieldCheck className="w-3 h-3" />
+                  Trust {currentUser.trustScore}/100
+                </span>
+              )}
             </div>
             <p className="text-xs sm:text-sm text-white/75 truncate">
               {currentUser.titleOrUnit} · Active Workspace: {activeCommunity.name}

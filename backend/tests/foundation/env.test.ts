@@ -26,6 +26,7 @@ describe('Environment configuration', () => {
       CORS_ORIGINS: 'https://app.findit.local, https://admin.findit.local ',
       MONGODB_URI: 'mongodb+srv://cluster.example.net/findit',
       MONGODB_DB_NAME: 'findit_prod',
+      JWT_ACCESS_SECRET: 'production-jwt-secret-at-least-32-chars',
       LOG_LEVEL: 'warn',
     });
 

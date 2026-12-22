@@ -5,7 +5,6 @@ import {
   Compass,
   FolderKanban,
   LayoutDashboard,
-  LogIn,
   LogOut,
   Map,
   Menu,
@@ -26,12 +25,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const {
     screen,
     setScreen,
-    communities,
+    accessibleCommunities,
     activeCommunity,
     switchCommunity,
-    users,
     currentUser,
-    switchPersona,
     logout,
     unreadNotificationCount,
     unreadMessageCount,
@@ -113,10 +110,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <select
               aria-label="Active community tenant"
               value={activeCommunity.id}
-              onChange={(e) => switchCommunity(e.target.value)}
+              onChange={(e) => void switchCommunity(e.target.value)}
               className="w-full pl-9 pr-3 py-2 text-xs font-semibold bg-surface-lowest border border-outline-variant/70 rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-cobalt cursor-pointer"
             >
-              {communities.map((c) => (
+              {(accessibleCommunities.length > 0 ? accessibleCommunities : [activeCommunity]).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.shortName}
                 </option>
@@ -164,26 +161,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         </nav>
       </div>
 
-      {/* Role / Persona Switcher + Sign Out */}
+      {/* Account Identity & Sign Out */}
       <div className="pt-4 border-t border-outline-variant/50 space-y-3 px-2">
-        <div>
-          <label className="block text-[11px] font-medium text-on-surface-variant mb-1">
-            Demo Role Switcher
-          </label>
-          <select
-            aria-label="Switch signed-in user role"
-            value={currentUser.id}
-            onChange={(e) => switchPersona(e.target.value)}
-            className="w-full px-2.5 py-1.5 text-xs bg-surface-lowest border border-outline-variant/70 rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-cobalt cursor-pointer"
-          >
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.displayName} ({u.role.replace('_', ' ')})
-              </option>
-            ))}
-          </select>
-        </div>
-
         <div className="flex items-center gap-2.5 px-1 py-1">
           <div className="w-8 h-8 rounded-lg bg-navy text-white text-xs font-bold flex items-center justify-center shrink-0">
             {currentUser.initials}
@@ -198,24 +177,14 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => handleNav('login')}
-            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-outline-variant bg-surface-lowest text-xs font-semibold text-navy hover:border-cobalt hover:text-cobalt transition-colors cursor-pointer"
-          >
-            <LogIn className="w-3.5 h-3.5" />
-            <span>Login</span>
-          </button>
-          <button
-            type="button"
-            onClick={logout}
-            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-crimson-soft text-xs font-semibold text-crimson hover:opacity-90 transition-opacity cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Logout</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => void logout()}
+          className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-crimson-soft text-xs font-semibold text-crimson hover:opacity-90 transition-opacity cursor-pointer"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Sign Out</span>
+        </button>
       </div>
     </div>
   );
@@ -299,16 +268,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
               <button
                 type="button"
-                onClick={() => handleNav('login')}
-                className="inline-flex items-center gap-1.5 px-3 py-2 border border-outline-variant bg-surface-lowest text-navy text-xs font-semibold rounded-lg hover:border-cobalt hover:text-cobalt transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>Login</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={logout}
+                onClick={() => void logout()}
                 className="inline-flex items-center gap-1.5 px-3 py-2 bg-crimson-soft text-crimson text-xs font-semibold rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />

@@ -60,6 +60,42 @@ export class ConflictError extends AppError {
   }
 }
 
+export class LockedError extends AppError {
+  public readonly retryAfterSeconds?: number;
+
+  constructor(
+    message = 'Account is temporarily locked',
+    retryAfterSeconds?: number,
+    code = 'ACCOUNT_LOCKED'
+  ) {
+    super({
+      statusCode: 423,
+      code,
+      message,
+      details: retryAfterSeconds !== undefined ? { retryAfterSeconds } : undefined,
+    });
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+export class TooManyRequestsError extends AppError {
+  public readonly retryAfterSeconds: number;
+
+  constructor(
+    message = 'Too many requests, please try again later',
+    retryAfterSeconds = 60,
+    code = 'TOO_MANY_REQUESTS'
+  ) {
+    super({
+      statusCode: 429,
+      code,
+      message,
+      details: { retryAfterSeconds },
+    });
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
 export class ServiceUnavailableError extends AppError {
   constructor(
     message = 'Service temporarily unavailable',

@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
@@ -33,11 +34,14 @@ export function createApp(options?: CreateAppOptions): Express {
       credentials: true,
     })
   );
+  app.use(cookieParser());
   app.use(express.json({ limit: config.REQUEST_BODY_LIMIT }));
   app.use(express.urlencoded({ extended: true, limit: config.REQUEST_BODY_LIMIT }));
   app.use(createRequestLoggerMiddleware(logger));
 
-  registerRoutes(app, config);
+  const { authRateLimiter, emailService } = registerRoutes(app, config, logger);
+  app.locals.authRateLimiter = authRateLimiter;
+  app.locals.emailService = emailService;
 
   app.use(notFoundMiddleware);
   app.use(createErrorHandler(logger, config.NODE_ENV === 'production'));

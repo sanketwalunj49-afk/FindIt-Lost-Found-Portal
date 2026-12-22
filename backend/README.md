@@ -15,7 +15,7 @@ At this foundation stage, the backend provides:
 - Liveness (`/api/v1/health`) and database readiness (`/api/v1/health/ready`) endpoints
 - Automated foundation test suite (`vitest` + `supertest`)
 
-Business modules (authentication, communities, lost/found reports, claims, messaging, notifications, moderation, reporting) are intentionally deferred and will be added module by module.
+Business Module 1 (Identity, Authentication, Community Tenancy, RBAC, and Audit Logging) is implemented under `backend/src/modules/auth`, `backend/src/modules/communities`, and `backend/src/modules/audit`. Modules 2–9 (lost/found reports, claims, messaging, notifications, moderation, reporting) remain deferred and will be added module by module.
 
 ## Technology Stack
 
@@ -135,13 +135,14 @@ All responses follow a consistent JSON envelope with a correlated `requestId`:
 
 The foundation uses **Mongoose** (`src/database/mongo.ts`) with centralized connection pooling, credential redaction in logs, and graceful disconnect on `SIGINT`/`SIGTERM`.
 
-To run registered database migrations:
+To run registered database migrations and seed initial pilot communities and verified users:
 
 ```bash
 npm run db:migrate
+npm run db:seed
 ```
 
-Currently, no business collections or schemas exist; migrations will be registered in `src/database/migrate.ts` as modules are implemented.
+The seed script populates the 3 pilot communities (`Northridge University Campus`, `Vertex TechCorp Campus`, `Metro City Public Community`) and 4 verified accounts (password `FindItDemo123!`).
 
 ## Testing & Quality Commands
 

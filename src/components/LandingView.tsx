@@ -17,57 +17,159 @@ import { ItemImage } from './ItemImage';
 export const LandingView: React.FC = () => {
   const {
     communities,
-    users,
+    communitiesLoading,
+    backendError,
+    retryLoadCommunities,
     registerVisitor,
     completeEmailVerification,
+    resendVerificationEmail,
     loginVisitor,
-    switchPersona,
+    setScreen,
   } = useFindIt();
 
   const [authMode, setAuthMode] = useState<'register' | 'login'>('register');
-  const [selectedCommunityId, setSelectedCommunityId] = useState<string>(communities[0]?.id || 'comm-univ');
+  const [selectedCommunityId, setSelectedCommunityId] = useState<string>('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [consentAccepted, setConsentAccepted] = useState(false);
+  const [honeypot, setHoneypot] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [formErrorCode, setFormErrorCode] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
-  const [resendCount, setResendCount] = useState(0);
+  const [verificationToken, setVerificationToken] = useState('');
+  const [emailQueuedNotice, setEmailQueuedNotice] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
-  const selectedComm = communities.find((c) => c.id === selectedCommunityId) || communities[0];
+  React.useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = window.setInterval(() => setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1)), 1000);
+    return () => window.clearInterval(t);
+  }, [resendCooldown]);
 
-  const handleRegister = (e: React.FormEvent) => {
+  const effectiveCommunityId = selectedCommunityId || communities[0]?.id || '';
+  const selectedComm = communities.find((c) => c.id === effectiveCommunityId) || communities[0];
+
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    const res = registerVisitor({
+    setFormErrorCode(null);
+    setFieldErrors({});
+    const errs: Record<string, string> = {};
+    if (fullName.trim().length < 2 || fullName.trim().length > 50) {
+      errs.fullName = 'Full name must be between 2 and 50 characters.';
+    }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errs.email = 'Please enter a valid email address.';
+    }
+    if (
+      password.length < 8 ||
+      !/[A-Z]/.test(password) ||
+      !/[a-z]/.test(password) ||
+      !/[0-9]/.test(password)
+    ) {
+      errs.password = 'Password must be 8+ chars with uppercase, lowercase, and a number.';
+    }
+    if (!consentAccepted) {
+      errs.consentAccepted = 'You must accept the Privacy Notice and Terms to register.';
+    }
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+
+    setSubmitting(true);
+    const res = await registerVisitor({
       fullName,
       email,
       password,
-      communityId: selectedCommunityId,
+      communityId: effectiveCommunityId || undefined,
       consentAccepted,
+      honeypot,
     });
+    setSubmitting(false);
     if (!res.ok) {
       setFormError(res.error || 'Registration failed.');
+      setFormErrorCode(res.code || null);
+      if (res.fieldErrors) setFieldErrors(res.fieldErrors);
+      if (res.code === 'EMAIL_PENDING_VERIFICATION' && res.pendingVerificationEmail) {
+        setPendingEmail(res.pendingVerificationEmail);
+      }
       return;
     }
     setPendingEmail(res.pendingVerificationEmail || email);
+    setEmailQueuedNotice(Boolean(res.emailQueued));
+    setResendCooldown(60);
+    if (res.devVerificationToken) {
+      setVerificationToken(res.devVerificationToken);
+    }
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    const res = loginVisitor(email);
+    setFormErrorCode(null);
+    setFieldErrors({});
+    const errs: Record<string, string> = {};
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errs.email = 'Please enter a valid email address.';
+    }
+    if (!password) {
+      errs.password = 'Password is required.';
+    }
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+
+    setSubmitting(true);
+    const res = await loginVisitor(email, password, honeypot);
+    setSubmitting(false);
     if (!res.ok) {
       setFormError(res.error || 'Invalid credentials.');
+      setFormErrorCode(res.code || null);
+      if (res.fieldErrors) setFieldErrors(res.fieldErrors);
+      if (res.code === 'EMAIL_NOT_VERIFIED') {
+        setPendingEmail(email.trim().toLowerCase());
+      }
     }
   };
 
-  const handleResend = () => {
-    if (resendCount >= 3) {
-      setFormError('Resend limit reached (max 3 per hour). Please check your spam folder.');
+  const handleVerify = async () => {
+    setFormError(null);
+    setFormErrorCode(null);
+    if (!verificationToken.trim()) {
+      setFormError('Please enter the verification token from your email.');
       return;
     }
-    setResendCount((c) => c + 1);
+    setSubmitting(true);
+    const res = await completeEmailVerification(verificationToken.trim());
+    setSubmitting(false);
+    if (!res.ok) {
+      setFormError(res.error || 'Verification failed.');
+      setFormErrorCode(res.code || null);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!pendingEmail || resendCooldown > 0) return;
+    setFormError(null);
+    setFormErrorCode(null);
+    setSubmitting(true);
+    const res = await resendVerificationEmail(pendingEmail, 'verify_email');
+    setSubmitting(false);
+    if (!res.ok) {
+      setFormError(res.error || 'Unable to resend verification email.');
+      setFormErrorCode(res.code || null);
+      return;
+    }
+    setResendCooldown(60);
+    setEmailQueuedNotice(Boolean(res.emailQueued));
+    if (res.devVerificationToken) {
+      setVerificationToken(res.devVerificationToken);
+    }
   };
 
   return (
@@ -139,41 +241,51 @@ export const LandingView: React.FC = () => {
                 verification, EXIF GPS data is stripped on upload, and every handover is tracked.
               </p>
 
-              {/* Quick Demo Persona Entry (for instant walkthrough of all PRD roles) */}
+              {/* Community Access Entry */}
               <div className="bg-surface-low border border-outline-variant/50 rounded-xl p-5 mb-8">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <h2 className="text-sm font-semibold text-navy">
-                    Instant Interactive Preview by Role
+                    Verified Communities Ready for Onboarding
                   </h2>
                   <span className="text-xs text-on-surface-variant">
                     Isolated by community tenant
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {users.map((u) => (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {communities.map((c) => (
                     <button
-                      key={u.id}
+                      key={c.id}
                       type="button"
-                      onClick={() => switchPersona(u.id)}
+                      onClick={() => {
+                        setSelectedCommunityId(c.id);
+                        setAuthMode('register');
+                        document.getElementById('join-panel')?.scrollIntoView({ behavior: 'smooth' });
+                      }}
                       className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-surface-lowest border border-outline-variant/60 rounded-lg hover:border-cobalt hover:bg-surface-container/40 transition-colors text-left cursor-pointer"
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-on-surface truncate">
-                          {u.displayName}
+                          {c.shortName}
                         </p>
                         <p className="text-xs text-on-surface-variant truncate">
-                          {u.role === 'super_admin'
-                            ? 'Super Admin · Platform Ops'
-                            : u.role === 'admin'
-                            ? 'Admin / Drop-off Custodian'
-                            : u.id === 'user-aarav'
-                            ? 'Member (Owner) · University'
-                            : 'Member (Finder) · University'}
+                          {c.type === 'public'
+                            ? 'Public Community'
+                            : c.allowedDomains.map((d) => `@${d}`).join(', ')}
                         </p>
                       </div>
                       <ArrowRight className="w-4 h-4 text-cobalt shrink-0" />
                     </button>
                   ))}
+                </div>
+                <div className="mt-3 pt-3 border-t border-outline-variant/40 flex items-center justify-between text-xs">
+                  <span className="text-on-surface-variant">Already verified?</span>
+                  <button
+                    type="button"
+                    onClick={() => setScreen('login')}
+                    className="font-semibold text-cobalt hover:underline cursor-pointer"
+                  >
+                    Go to Sign In &amp; Password Reset →
+                  </button>
                 </div>
               </div>
             </div>
@@ -195,12 +307,30 @@ export const LandingView: React.FC = () => {
           {/* Right Column: Registration / Verification / Login Card */}
           <div id="join-panel" className="lg:col-span-5 bg-surface-lowest border border-outline-variant/60 rounded-xl p-6 md:p-8 flex flex-col justify-between">
             <div>
+              {backendError && (
+                <div
+                  role="alert"
+                  className="mb-4 p-3 rounded-lg bg-amber-soft/70 border border-amber/30 text-amber text-xs flex items-center justify-between gap-2"
+                >
+                  <span>{backendError}</span>
+                  <button
+                    type="button"
+                    onClick={() => void retryLoadCommunities()}
+                    className="px-2 py-1 rounded bg-white/80 text-navy font-semibold cursor-pointer shrink-0"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
               <div className="flex items-center gap-1 p-1 bg-surface-low rounded-lg mb-6">
                 <button
                   type="button"
                   onClick={() => {
                     setAuthMode('register');
                     setFormError(null);
+                    setFormErrorCode(null);
+                    setFieldErrors({});
                     setPendingEmail(null);
                   }}
                   className={`flex-1 py-2 px-3 text-sm font-semibold rounded-md transition-colors cursor-pointer ${
@@ -216,6 +346,8 @@ export const LandingView: React.FC = () => {
                   onClick={() => {
                     setAuthMode('login');
                     setFormError(null);
+                    setFormErrorCode(null);
+                    setFieldErrors({});
                     setPendingEmail(null);
                   }}
                   className={`flex-1 py-2 px-3 text-sm font-semibold rounded-md transition-colors cursor-pointer ${
@@ -239,38 +371,74 @@ export const LandingView: React.FC = () => {
                   <p className="text-sm text-on-surface-variant leading-relaxed">
                     We sent a single-use verification link (valid for 24 hours) to{' '}
                     <span className="font-semibold text-on-surface">{pendingEmail}</span> for{' '}
-                    <span className="font-semibold text-on-surface">{selectedComm.name}</span>.
+                    <span className="font-semibold text-on-surface">{selectedComm?.name}</span>.
                   </p>
+                  {emailQueuedNotice && (
+                    <div className="p-3 rounded-lg bg-amber-soft text-amber text-xs font-medium">
+                      Mail provider is temporarily delayed — your account is saved as pending and we
+                      will email you shortly.
+                    </div>
+                  )}
+                  <label htmlFor="landing-verify-token" className="sr-only">
+                    Verification token
+                  </label>
+                  <input
+                    id="landing-verify-token"
+                    type="text"
+                    value={verificationToken}
+                    onChange={(e) => setVerificationToken(e.target.value)}
+                    placeholder="Paste verification token"
+                    className="w-full px-3.5 py-2 text-sm font-mono bg-surface border border-outline-variant rounded-lg"
+                  />
                   {formError && (
-                    <div className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-medium">
+                    <div role="alert" className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-medium">
                       {formError}
                     </div>
                   )}
                   <div className="pt-2 space-y-2.5">
                     <button
                       type="button"
-                      onClick={() => completeEmailVerification(pendingEmail)}
-                      className="w-full py-2.5 px-4 bg-emerald text-white text-sm font-semibold rounded-lg hover:opacity-95 transition-opacity cursor-pointer"
+                      disabled={submitting}
+                      onClick={() => void handleVerify()}
+                      className="w-full py-2.5 px-4 bg-emerald text-white text-sm font-semibold rounded-lg hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
                     >
-                      Simulate Verification Link Click
+                      {submitting ? 'Verifying...' : 'Verify Email & Enter Portal'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleResend}
-                      className="w-full py-2 px-4 border border-outline-variant text-sm font-medium text-on-surface rounded-lg hover:bg-surface-low transition-colors cursor-pointer"
-                    >
-                      Resend Verification Email ({3 - resendCount} left this hour)
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={submitting || resendCooldown > 0}
+                        onClick={() => void handleResend()}
+                        className="flex-1 py-2 px-4 border border-outline-variant text-sm font-medium text-on-surface rounded-lg hover:bg-surface-low transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Email'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPendingEmail(null);
+                          setAuthMode('register');
+                          setFormError(null);
+                        }}
+                        className="px-3 py-2 text-xs font-semibold text-cobalt hover:underline cursor-pointer"
+                      >
+                        Change Email
+                      </button>
+                    </div>
                   </div>
+                  <p className="text-[11px] text-on-surface-variant">
+                    Max 3 resends per hour. Support: support@findit.local
+                  </p>
                 </div>
               ) : authMode === 'register' ? (
                 <form onSubmit={handleRegister} noValidate className="space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold text-on-surface mb-1.5">
+                    <label htmlFor="landing-community" className="block text-xs font-semibold text-on-surface mb-1.5">
                       Select Community
                     </label>
                     <select
-                      value={selectedCommunityId}
+                      id="landing-community"
+                      value={effectiveCommunityId}
                       onChange={(e) => setSelectedCommunityId(e.target.value)}
                       className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
                     >
@@ -283,120 +451,204 @@ export const LandingView: React.FC = () => {
                         </option>
                       ))}
                     </select>
+                    <input
+                      type="text"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      autoComplete="off"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                      className="hidden"
+                    />
                     <p className="text-xs text-on-surface-variant mt-1">
-                      {selectedComm.type === 'public'
+                      {selectedComm?.type === 'public'
                         ? 'Public community applies stricter admin claim review.'
-                        : `Allowed email domains: ${selectedComm.allowedDomains
+                        : `Allowed email domains: ${(selectedComm?.allowedDomains ?? [])
                             .map((d) => '@' + d)
                             .join(', ')}`}
                     </p>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-on-surface mb-1.5">
+                    <label htmlFor="landing-fullname" className="block text-xs font-semibold text-on-surface mb-1.5">
                       Full Name
                     </label>
                     <input
+                      id="landing-fullname"
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.fullName)}
                       placeholder="e.g., Aarav Sharma"
                       className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
                     />
+                    {fieldErrors.fullName && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.fullName}
+                      </p>
+                    )}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-on-surface mb-1.5">
+                    <label htmlFor="landing-reg-email" className="block text-xs font-semibold text-on-surface mb-1.5">
                       Institution Email
                     </label>
                     <input
-                      type="text"
+                      id="landing-reg-email"
+                      type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.email)}
                       placeholder={
-                        selectedComm.allowedDomains[0]
+                        selectedComm?.allowedDomains[0]
                           ? `name@${selectedComm.allowedDomains[0]}`
                           : 'you@example.com'
                       }
                       className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
                     />
+                    {fieldErrors.email && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.email}
+                      </p>
+                    )}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-on-surface mb-1.5">
+                    <label htmlFor="landing-reg-password" className="block text-xs font-semibold text-on-surface mb-1.5">
                       Password
                     </label>
                     <input
+                      id="landing-reg-password"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.password)}
                       placeholder="8+ chars, upper, lower, number"
                       className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
                     />
+                    {fieldErrors.password && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.password}
+                      </p>
+                    )}
                   </div>
 
-                  <label className="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={consentAccepted}
-                      onChange={(e) => setConsentAccepted(e.target.checked)}
-                      className="mt-0.5 rounded border-outline-variant text-cobalt focus:ring-cobalt"
-                    />
-                    <span>
-                      I accept the FindIt Privacy Notice (v1.2) and Terms. My email and phone will
-                      never be displayed publicly to other community members.
-                    </span>
-                  </label>
+                  <div>
+                    <label className="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={consentAccepted}
+                        onChange={(e) => setConsentAccepted(e.target.checked)}
+                        aria-invalid={Boolean(fieldErrors.consentAccepted)}
+                        className="mt-0.5 rounded border-outline-variant text-cobalt focus:ring-cobalt"
+                      />
+                      <span>
+                        I accept the FindIt Privacy Notice (v1.2) and Terms. My email and phone will
+                        never be displayed publicly to other community members.
+                      </span>
+                    </label>
+                    {fieldErrors.consentAccepted && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.consentAccepted}
+                      </p>
+                    )}
+                  </div>
 
                   {formError && (
-                    <div className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-medium">
-                      {formError}
+                    <div role="alert" className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-medium space-y-1.5">
+                      <p>{formError}</p>
+                      {formErrorCode === 'EMAIL_ALREADY_REGISTERED' && (
+                        <div className="flex gap-3">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAuthMode('login');
+                              setFormError(null);
+                            }}
+                            className="underline font-semibold cursor-pointer"
+                          >
+                            Sign In Instead
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setScreen('login')}
+                            className="underline font-semibold cursor-pointer"
+                          >
+                            Reset Password
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
 
                   <button
                     type="submit"
-                    className="w-full py-2.5 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer"
+                    disabled={submitting || communitiesLoading}
+                    className="w-full py-2.5 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
                   >
-                    Create Verified Account
+                    {submitting ? 'Creating Account...' : 'Create Verified Account'}
                   </button>
                 </form>
               ) : (
                 <form onSubmit={handleLogin} noValidate className="space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold text-on-surface mb-1.5">
+                    <label htmlFor="landing-login-email" className="block text-xs font-semibold text-on-surface mb-1.5">
                       Verified Email
                     </label>
                     <input
-                      type="text"
+                      id="landing-login-email"
+                      type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="aarav.sharma@university.edu"
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      placeholder="you@university.edu"
                       className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
                     />
+                    {fieldErrors.email && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.email}
+                      </p>
+                    )}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-on-surface mb-1.5">
-                      Password
-                    </label>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="landing-login-password" className="block text-xs font-semibold text-on-surface">
+                        Password
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setScreen('login')}
+                        className="text-xs text-cobalt font-semibold hover:underline cursor-pointer"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
                     <input
+                      id="landing-login-password"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.password)}
                       placeholder="Enter your password"
                       className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
                     />
+                    {fieldErrors.password && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.password}
+                      </p>
+                    )}
                   </div>
                   {formError && (
-                    <div className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-medium">
+                    <div role="alert" className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-medium">
                       {formError}
                     </div>
                   )}
                   <button
                     type="submit"
-                    className="w-full py-2.5 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer"
+                    disabled={submitting}
+                    className="w-full py-2.5 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
                   >
-                    Sign In
+                    {submitting ? 'Signing In...' : 'Sign In'}
                   </button>
                 </form>
               )}

@@ -1,0 +1,192 @@
+export interface ApiResponseMeta {
+  requestId: string;
+  devVerificationToken?: string;
+  devResetToken?: string;
+  devInviteToken?: string;
+  [key: string]: unknown;
+}
+
+export interface ApiFieldIssue {
+  field: string;
+  message: string;
+}
+
+export function extractFieldErrors(details: unknown): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!Array.isArray(details)) return result;
+  for (const item of details) {
+    if (
+      item &&
+      typeof item === 'object' &&
+      'field' in item &&
+      'message' in item &&
+      typeof (item as ApiFieldIssue).field === 'string' &&
+      typeof (item as ApiFieldIssue).message === 'string'
+    ) {
+      const field = (item as ApiFieldIssue).field;
+      if (!result[field]) {
+        result[field] = (item as ApiFieldIssue).message;
+      }
+    }
+  }
+  return result;
+}
+
+export interface ApiSuccessEnvelope<T> {
+  success: true;
+  data: T;
+  meta: ApiResponseMeta;
+}
+
+export interface ApiErrorEnvelope {
+  success: false;
+  error: {
+    code: string;
+    message: string;
+    details?: unknown;
+  };
+  meta: ApiResponseMeta;
+}
+
+export class ApiClientError extends Error {
+  public readonly status: number;
+  public readonly code: string;
+  public readonly details?: unknown;
+  public readonly requestId?: string;
+
+  constructor(options: {
+    status: number;
+    code: string;
+    message: string;
+    details?: unknown;
+    requestId?: string;
+  }) {
+    super(options.message);
+    this.name = 'ApiClientError';
+    this.status = options.status;
+    this.code = options.code;
+    this.details = options.details;
+    this.requestId = options.requestId;
+  }
+}
+
+const API_BASE = '/api/v1';
+
+let accessToken: string | null = null;
+let refreshPromise: Promise<string | null> | null = null;
+let onUnauthorizedCallback: (() => void) | null = null;
+
+export function setAccessToken(token: string | null): void {
+  accessToken = token;
+}
+
+export function getAccessToken(): string | null {
+  return accessToken;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorizedCallback = handler;
+}
+
+async function parseJsonSafe(res: Response): Promise<unknown> {
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      });
+
+      if (!res.ok) {
+        accessToken = null;
+        return null;
+      }
+
+      const body = (await parseJsonSafe(res)) as ApiSuccessEnvelope<{ accessToken: string }> | null;
+      const nextToken = body?.data?.accessToken ?? null;
+      accessToken = nextToken;
+      return nextToken;
+    } catch {
+      accessToken = null;
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: {
+    method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+    body?: unknown;
+    auth?: boolean;
+    retryOnUnauthorized?: boolean;
+  } = {}
+): Promise<ApiSuccessEnvelope<T>> {
+  const { method = 'GET', body, auth = true, retryOnUnauthorized = true } = options;
+
+  const headers: Record<string, string> = {};
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (auth && accessToken) {
+    headers['Authorization'] = `Bearer ${accessToken}`;
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      credentials: 'include',
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiClientError({
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: 'Unable to reach the FindIt backend server. Ensure the backend is running.',
+    });
+  }
+
+  if (res.status === 401 && auth && retryOnUnauthorized && path !== '/auth/refresh') {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      return apiRequest<T>(path, { ...options, retryOnUnauthorized: false });
+    }
+    onUnauthorizedCallback?.();
+  }
+
+  const json = await parseJsonSafe(res);
+
+  if (!res.ok) {
+    const errBody = json as ApiErrorEnvelope | null;
+    throw new ApiClientError({
+      status: res.status,
+      code: errBody?.error?.code ?? 'REQUEST_FAILED',
+      message: errBody?.error?.message ?? `Request failed with status ${res.status}`,
+      details: errBody?.error?.details,
+      requestId: errBody?.meta?.requestId,
+    });
+  }
+
+  return json as ApiSuccessEnvelope<T>;
+}

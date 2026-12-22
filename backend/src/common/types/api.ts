@@ -1,3 +1,5 @@
+export type UserRole = 'member' | 'admin' | 'super_admin';
+
 export interface ResponseMeta {
   requestId: string;
   [key: string]: unknown;
@@ -22,13 +24,18 @@ export interface ApiErrorResponse {
 }
 
 /**
- * Tenant-scoped request context shape established by future auth/community middleware.
- * Recorded here so shared logging and error utilities stay compatible with tenant isolation rules.
+ * Immutable tenant-scoped request context attached by auth middleware.
  */
 export interface RequestContext {
   requestId: string;
-  userId?: string;
-  communityId?: string;
+  userId: string;
+  sessionId: string;
+  activeCommunityId: string;
   membershipId?: string;
-  role?: 'member' | 'admin' | 'super_admin';
+  globalRole: UserRole;
+  role: UserRole;
+  displayName: string;
+  email: string;
+  ipAddress: string;
+  userAgent: string;
 }

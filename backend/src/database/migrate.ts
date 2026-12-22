@@ -1,6 +1,12 @@
 import mongoose from 'mongoose';
 import { initLogger } from '../common/logging/logger.js';
 import { loadEnv } from '../config/env.js';
+import { AuditEventModel } from '../modules/audit/audit-event.model.js';
+import { AuthTokenModel } from '../modules/auth/auth-token.model.js';
+import { MembershipModel } from '../modules/auth/membership.model.js';
+import { SessionModel } from '../modules/auth/session.model.js';
+import { UserModel } from '../modules/auth/user.model.js';
+import { AllowedDomainModel, CommunityModel } from '../modules/communities/community.model.js';
 import { connectDatabase, disconnectDatabase } from './mongo.js';
 
 export interface DatabaseMigration {
@@ -9,10 +15,24 @@ export interface DatabaseMigration {
   up: (db: mongoose.mongo.Db) => Promise<void>;
 }
 
-/**
- * Business schema and index migrations will be registered here as modules are added.
- */
-const migrations: DatabaseMigration[] = [];
+const migrations: DatabaseMigration[] = [
+  {
+    id: '001_module1_identity_community_indexes',
+    description:
+      'Ensure indexes for communities, allowed_domains, users, memberships, sessions, auth_tokens, and audit_events',
+    up: async () => {
+      await Promise.all([
+        CommunityModel.syncIndexes(),
+        AllowedDomainModel.syncIndexes(),
+        UserModel.syncIndexes(),
+        MembershipModel.syncIndexes(),
+        SessionModel.syncIndexes(),
+        AuthTokenModel.syncIndexes(),
+        AuditEventModel.syncIndexes(),
+      ]);
+    },
+  },
+];
 
 const MIGRATIONS_COLLECTION = '_migrations';
 
@@ -29,14 +49,6 @@ export async function runMigrations(): Promise<void> {
     const db = mongoose.connection.db;
     if (!db) {
       throw new Error('MongoDB connection established without an active database handle.');
-    }
-
-    if (migrations.length === 0) {
-      logger.info(
-        { module: 'database', operation: 'migrate', outcome: 'noop', count: 0 },
-        'No migrations registered yet; database migration check complete'
-      );
-      return;
     }
 
     const collection = db.collection<{ _id: string; description: string; appliedAt: Date }>(

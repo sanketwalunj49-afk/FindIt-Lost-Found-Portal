@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler } from 'express';
 import mongoose from 'mongoose';
 import { ZodError } from 'zod';
-import { AppError } from '../common/errors/app-error.js';
+import { AppError, LockedError, TooManyRequestsError } from '../common/errors/app-error.js';
 import { getRequestId, sendError } from '../common/http/response.js';
 import type { AppLogger } from '../common/logging/logger.js';
 
@@ -24,6 +24,13 @@ export function createErrorHandler(logger: AppLogger, isProduction: boolean): Er
     const requestId = getRequestId(req, res);
 
     if (err instanceof AppError) {
+      if (
+        (err instanceof TooManyRequestsError || err instanceof LockedError) &&
+        err.retryAfterSeconds !== undefined
+      ) {
+        res.setHeader('Retry-After', String(err.retryAfterSeconds));
+      }
+
       const logMethod = err.statusCode >= 500 ? 'error' : 'warn';
       logger[logMethod](
         {

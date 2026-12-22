@@ -14,17 +14,23 @@ export const ProfileSettingsView: React.FC = () => {
     currentUser,
     users,
     communities,
+    memberships,
     updateProfile,
     updateNotificationPrefs,
     addSecondaryCommunityEmail,
+    completeEmailVerification,
+    resendVerificationEmail,
     toggleBlockUser,
     requestAccountDeletion,
+    logoutAll,
   } = useFindIt();
 
   const [displayName, setDisplayName] = useState(currentUser?.displayName || '');
   const [titleOrUnit, setTitleOrUnit] = useState(currentUser?.titleOrUnit || '');
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
   const [secondaryEmail, setSecondaryEmail] = useState('');
+  const [secondaryToken, setSecondaryToken] = useState('');
+  const [pendingJoinEmail, setPendingJoinEmail] = useState<string | null>(null);
   const [secondaryError, setSecondaryError] = useState<string | null>(null);
   const [deletionMsg, setDeletionMsg] = useState<string | null>(null);
 
@@ -41,15 +47,35 @@ export const ProfileSettingsView: React.FC = () => {
     }
   };
 
-  const handleAddSecondary = (e: React.FormEvent) => {
+  const handleAddSecondary = async (e: React.FormEvent) => {
     e.preventDefault();
     setSecondaryError(null);
-    const res = addSecondaryCommunityEmail(secondaryEmail);
+    const res = await addSecondaryCommunityEmail(secondaryEmail);
     if (!res.ok) {
-      setSecondaryError(res.error || 'Could not verify secondary email.');
+      setSecondaryError(res.error || 'Could not initiate secondary email verification.');
       return;
     }
+    setPendingJoinEmail(res.pendingEmail || secondaryEmail);
+    if (res.devVerificationToken) {
+      setSecondaryToken(res.devVerificationToken);
+    }
     setSecondaryEmail('');
+  };
+
+  const handleVerifySecondary = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSecondaryError(null);
+    if (!secondaryToken.trim()) {
+      setSecondaryError('Please enter the verification token sent to your secondary email.');
+      return;
+    }
+    const res = await completeEmailVerification(secondaryToken.trim());
+    if (!res.ok) {
+      setSecondaryError(res.error || 'Verification failed.');
+      return;
+    }
+    setPendingJoinEmail(null);
+    setSecondaryToken('');
   };
 
   const handleExportData = () => {
@@ -158,11 +184,36 @@ export const ProfileSettingsView: React.FC = () => {
                 const c = communities.find((x) => x.id === cid);
                 return (
                   <li key={cid} className="flex items-center justify-between">
-                    <span className="font-medium text-on-surface">{c?.name}</span>
+                    <span className="font-medium text-on-surface">{c?.name || cid}</span>
                     <span className="text-emerald font-mono">Verified</span>
                   </li>
                 );
               })}
+              {memberships
+                .filter((m) => m.status === 'pending')
+                .map((m) => {
+                  const c = communities.find((x) => x.id === m.communityId);
+                  return (
+                    <li key={m.id} className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-on-surface truncate">
+                        {c?.name || m.communityId}{' '}
+                        <span className="text-on-surface-variant font-mono">({m.verifiedEmail})</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPendingJoinEmail(m.verifiedEmail);
+                          void resendVerificationEmail(m.verifiedEmail, 'join_community').then((r) => {
+                            if (r.devVerificationToken) setSecondaryToken(r.devVerificationToken);
+                          });
+                        }}
+                        className="text-amber font-mono hover:underline cursor-pointer shrink-0"
+                      >
+                        Pending · Resend
+                      </button>
+                    </li>
+                  );
+                })}
             </ul>
 
             <form onSubmit={handleAddSecondary} noValidate className="flex gap-2 pt-1">
@@ -177,9 +228,26 @@ export const ProfileSettingsView: React.FC = () => {
                 type="submit"
                 className="px-3 py-1.5 bg-cobalt text-white text-xs font-semibold rounded-lg shrink-0 cursor-pointer"
               >
-                Verify
+                Send Link
               </button>
             </form>
+            {pendingJoinEmail && (
+              <form onSubmit={handleVerifySecondary} className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={secondaryToken}
+                  onChange={(e) => setSecondaryToken(e.target.value)}
+                  placeholder={`Token sent to ${pendingJoinEmail}`}
+                  className="flex-1 px-3 py-1.5 text-xs font-mono bg-surface border border-outline-variant rounded-lg"
+                />
+                <button
+                  type="submit"
+                  className="px-3 py-1.5 bg-emerald text-white text-xs font-semibold rounded-lg shrink-0 cursor-pointer"
+                >
+                  Confirm
+                </button>
+              </form>
+            )}
             {secondaryError && <p className="text-xs text-crimson">{secondaryError}</p>}
           </div>
         </section>
@@ -296,6 +364,15 @@ export const ProfileSettingsView: React.FC = () => {
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Request Account Deletion</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void logoutAll()}
+                className="inline-flex items-center gap-2 px-4 py-2 border border-outline-variant text-navy text-xs font-semibold rounded-lg hover:bg-surface-low cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Sign Out All Devices</span>
               </button>
             </div>
 

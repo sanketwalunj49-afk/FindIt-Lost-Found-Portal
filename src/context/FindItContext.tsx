@@ -1,9 +1,15 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { authApi } from '../api/authApi';
+import {
+  ApiClientError,
+  extractFieldErrors,
+  setAccessToken,
+  setUnauthorizedHandler,
+} from '../api/client';
+import { communitiesApi } from '../api/communitiesApi';
 import {
   ASSET_IMAGES,
-  INITIAL_AUDIT_LOGS,
   INITIAL_CLAIMS,
-  INITIAL_COMMUNITIES,
   INITIAL_DROPOFF_POINTS,
   INITIAL_ITEMS,
   INITIAL_MESSAGES,
@@ -19,6 +25,7 @@ import {
   Claim,
   ClaimStatus,
   Community,
+  CommunityMember,
   CommunityType,
   DropOffPoint,
   ItemCategory,
@@ -26,6 +33,7 @@ import {
   ItemStatus,
   ItemType,
   MatchSuggestion,
+  MembershipRecord,
   MessageThread,
   ModerationCase,
   NotificationItem,
@@ -42,6 +50,30 @@ import {
 } from '../utils/matching';
 
 const STORAGE_KEY = 'findit_portal_state_v1';
+const RETURN_SCREEN_KEY = 'findit_return_to_screen';
+
+const EMPTY_COMMUNITY: Community = {
+  id: '',
+  slug: '',
+  name: 'Loading Community...',
+  shortName: 'Community',
+  type: 'college',
+  allowedDomains: [],
+  zones: ['Main Campus'],
+  status: 'active',
+  memberCount: 0,
+  settings: {
+    expiryDays: 90,
+    maxPostsPerDay: 10,
+    maxOpenClaims: 5,
+    sensitiveCategories: ['ID Cards & Badges', 'Keys & Fobs', 'Wallets & Payment Cards'],
+  },
+};
+
+export interface PendingUrlAction {
+  type: 'verify-email' | 'reset-password';
+  token: string;
+}
 
 interface PersistedState {
   communities: Community[];
@@ -82,23 +114,81 @@ interface FindItContextValue {
   selectedThreadId: string | null;
   openMessageThread: (threadId: string) => void;
 
-  // Multi-tenant & Auth
+  // Multi-tenant & Auth (Module 1 — Real API-backed)
   communities: Community[];
+  allCommunities: Community[];
+  accessibleCommunities: Community[];
+  memberships: MembershipRecord[];
   activeCommunity: Community;
-  switchCommunity: (communityId: string) => void;
+  communityMembers: CommunityMember[];
+  authLoading: boolean;
+  communitiesLoading: boolean;
+  backendError: string | null;
+  adminError: string | null;
+  pendingUrlAction: PendingUrlAction | null;
+  clearPendingUrlAction: () => void;
+  retryLoadCommunities: () => Promise<void>;
+  switchCommunity: (communityId: string) => Promise<{ ok: boolean; error?: string }>;
   users: User[];
   currentUser: User | null;
-  switchPersona: (userId: string) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
+  logoutAll: () => Promise<void>;
   registerVisitor: (payload: {
     fullName: string;
     email: string;
     password: string;
-    communityId: string;
+    communityId?: string;
     consentAccepted: boolean;
-  }) => { ok: boolean; error?: string; pendingVerificationEmail?: string };
-  completeEmailVerification: (email: string) => void;
-  loginVisitor: (email: string, password?: string) => { ok: boolean; error?: string };
+    honeypot?: string;
+  }) => Promise<{
+    ok: boolean;
+    error?: string;
+    code?: string;
+    fieldErrors?: Record<string, string>;
+    pendingVerificationEmail?: string;
+    emailQueued?: boolean;
+    devVerificationToken?: string;
+  }>;
+  completeEmailVerification: (
+    token: string
+  ) => Promise<{ ok: boolean; error?: string; code?: string; purpose?: string }>;
+  resendVerificationEmail: (
+    email: string,
+    purpose?: 'verify_email' | 'join_community'
+  ) => Promise<{
+    ok: boolean;
+    error?: string;
+    code?: string;
+    emailQueued?: boolean;
+    devVerificationToken?: string;
+  }>;
+  loginVisitor: (
+    email: string,
+    password: string,
+    honeypot?: string
+  ) => Promise<{
+    ok: boolean;
+    error?: string;
+    code?: string;
+    fieldErrors?: Record<string, string>;
+  }>;
+  forgotPassword: (email: string) => Promise<{
+    ok: boolean;
+    error?: string;
+    message?: string;
+    emailQueued?: boolean;
+    devResetToken?: string;
+  }>;
+  resetPassword: (
+    token: string,
+    newPassword: string
+  ) => Promise<{
+    ok: boolean;
+    error?: string;
+    code?: string;
+    fieldErrors?: Record<string, string>;
+  }>;
+  refreshAdminData: () => Promise<void>;
 
   // Community-scoped collections
   communityItems: ItemReport[];
@@ -164,7 +254,15 @@ interface FindItContextValue {
   markAllNotificationsRead: () => void;
   updateProfile: (displayName: string, titleOrUnit: string) => { ok: boolean; error?: string };
   updateNotificationPrefs: (prefs: NotificationPreferences) => void;
-  addSecondaryCommunityEmail: (email: string) => { ok: boolean; error?: string };
+  addSecondaryCommunityEmail: (
+    email: string,
+    communityId?: string
+  ) => Promise<{
+    ok: boolean;
+    error?: string;
+    pendingEmail?: string;
+    devVerificationToken?: string;
+  }>;
   requestAccountDeletion: () => { ok: boolean; message: string };
 
   // Admin & Super Admin
@@ -172,19 +270,46 @@ interface FindItContextValue {
   verifyIdAtDeskAndReturn: (itemId: string, reason: string) => void;
   adminHideOrRemoveItem: (itemId: string, action: 'hide' | 'remove' | 'reopen', reason: string) => void;
   adminResolveModerationCase: (caseId: string, action: 'actioned' | 'dismissed', note: string) => void;
-  adminToggleUserSuspension: (userId: string, reason: string) => void;
-  adminApproveUser: (userId: string) => void;
-  adminChangeUserRole: (userId: string, role: UserRole) => void;
+  adminToggleUserSuspension: (userId: string, reason: string) => Promise<{ ok: boolean; error?: string }>;
+  adminApproveUser: (userId: string) => Promise<{ ok: boolean; error?: string }>;
+  adminWarnUser: (userId: string, reason: string) => Promise<{ ok: boolean; error?: string }>;
+  superAdminLockAccount: (userId: string, reason: string) => Promise<{ ok: boolean; error?: string }>;
+  adminChangeUserRole: (
+    userId: string,
+    role: 'member' | 'admin',
+    reason: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   adminSaveDropOffPoint: (point: Omit<DropOffPoint, 'id' | 'communityId'> & { id?: string }) => void;
   adminToggleDropOffActive: (pointId: string) => void;
-  adminUpdateCommunitySettings: (settings: Community['settings'], reason: string) => void;
+  adminUpdateCommunitySettings: (
+    settings: Community['settings'],
+    reason: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   superAdminCreateCommunity: (payload: {
     name: string;
     shortName: string;
     type: CommunityType;
     allowedDomains: string[];
     zones: string[];
-  }) => { ok: boolean; error?: string };
+    initialAdminEmail?: string;
+    initialAdminName?: string;
+  }) => Promise<{
+    ok: boolean;
+    error?: string;
+    invitedAdminEmail?: string;
+    devInviteToken?: string;
+  }>;
+  superAdminUpdateCommunity: (
+    communityId: string,
+    payload: {
+      name?: string;
+      shortName?: string;
+      status?: 'active' | 'suspended' | 'archived';
+      allowedDomains?: string[];
+      zones?: string[];
+      reason?: string;
+    }
+  ) => Promise<{ ok: boolean; error?: string }>;
 
   toast: string | null;
   showToast: (msg: string) => void;
@@ -207,7 +332,7 @@ function loadInitialState(): PersistedState {
     // Ignore parse error and reset to seed data
   }
   return {
-    communities: INITIAL_COMMUNITIES,
+    communities: [],
     dropOffPoints: INITIAL_DROPOFF_POINTS,
     users: INITIAL_USERS,
     currentUserId: null,
@@ -217,7 +342,7 @@ function loadInitialState(): PersistedState {
     messages: INITIAL_MESSAGES,
     notifications: INITIAL_NOTIFICATIONS,
     moderationCases: INITIAL_MODERATION_CASES,
-    auditLogs: INITIAL_AUDIT_LOGS,
+    auditLogs: [],
     savedSearches: INITIAL_SAVED_SEARCHES,
     dismissedMatchKeys: [],
   };
@@ -230,7 +355,52 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>('thread-1');
   const [toast, setToast] = useState<string | null>(null);
 
-  const setScreen = (nextScreen: ScreenId) => {
+  // Module 1 real backend state (no mock community/audit fallbacks)
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [allCommunities, setAllCommunities] = useState<Community[]>([]);
+  const [accessibleCommunities, setAccessibleCommunities] = useState<Community[]>([]);
+  const [memberships, setMemberships] = useState<MembershipRecord[]>([]);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [activeCommunityState, setActiveCommunityState] = useState<Community | null>(null);
+  const [communityMembers, setCommunityMembers] = useState<CommunityMember[]>([]);
+  const [backendAuditLogs, setBackendAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [communitiesLoading, setCommunitiesLoading] = useState<boolean>(true);
+  const [backendError, setBackendError] = useState<string | null>(null);
+  const [adminError, setAdminError] = useState<string | null>(null);
+  const [pendingUrlAction, setPendingUrlAction] = useState<PendingUrlAction | null>(null);
+
+  const clearPendingUrlAction = useCallback(() => {
+    setPendingUrlAction(null);
+  }, []);
+
+  const resolvePostAuthScreen = useCallback((user: User): ScreenId => {
+    const isAdmin = user.role === 'admin' || user.role === 'super_admin';
+    try {
+      const saved = sessionStorage.getItem(RETURN_SCREEN_KEY) as ScreenId | null;
+      sessionStorage.removeItem(RETURN_SCREEN_KEY);
+      const allowed: ScreenId[] = [
+        'user-panel',
+        'feed',
+        'map',
+        'report',
+        'detail',
+        'messages',
+        'my-items',
+        'notifications',
+        'profile',
+        ...(isAdmin ? (['admin'] as ScreenId[]) : []),
+      ];
+      if (saved && allowed.includes(saved)) {
+        return saved;
+      }
+    } catch {
+      // Ignore sessionStorage errors
+    }
+    return isAdmin ? 'admin' : 'user-panel';
+  }, []);
+
+  const setScreen = useCallback((nextScreen: ScreenId) => {
     setScreenState(nextScreen);
     if (typeof window !== 'undefined') {
       const targetHash = `#/${nextScreen}`;
@@ -238,15 +408,34 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         window.history.pushState(null, '', targetHash);
       }
     }
-  };
+  }, []);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 4000);
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!window.location.hash || window.location.hash === '#/' || window.location.hash === '#') {
-      window.history.replaceState(null, '', '#/login');
-    }
-    const handleHashChange = () => {
-      const hashScreen = window.location.hash.replace(/^#\/?/, '') as ScreenId;
+    const parseHash = (hash: string) => {
+      const cleaned = hash.replace(/^#\/?/, '');
+      const [rawRoute, rawQuery] = cleaned.split('?');
+      const params = new URLSearchParams(rawQuery || '');
+      const token = params.get('token')?.trim() || '';
+
+      if (rawRoute === 'verify-email' && token) {
+        setPendingUrlAction({ type: 'verify-email', token });
+        setScreenState('login');
+        return;
+      }
+      if (rawRoute === 'reset-password' && token) {
+        setPendingUrlAction({ type: 'reset-password', token });
+        setScreenState('login');
+        return;
+      }
+
       const validScreens: ScreenId[] = [
         'landing',
         'login',
@@ -261,10 +450,18 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         'profile',
         'admin',
       ];
-      if (validScreens.includes(hashScreen)) {
-        setScreenState(hashScreen);
+      if (validScreens.includes(rawRoute as ScreenId)) {
+        setScreenState(rawRoute as ScreenId);
       }
     };
+
+    if (!window.location.hash || window.location.hash === '#/' || window.location.hash === '#') {
+      window.history.replaceState(null, '', '#/login');
+    } else {
+      parseHash(window.location.hash);
+    }
+
+    const handleHashChange = () => parseHash(window.location.hash);
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
@@ -277,22 +474,123 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [state]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => {
-      setToast((prev) => (prev === msg ? null : prev));
-    }, 4000);
-  };
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setScreenState((prev) => {
+        if (prev !== 'login' && prev !== 'landing') {
+          try {
+            sessionStorage.setItem(RETURN_SCREEN_KEY, prev);
+          } catch {
+            // Ignore sessionStorage errors
+          }
+        }
+        return 'login';
+      });
+      setCurrentUser(null);
+      setAccessibleCommunities([]);
+      setMemberships([]);
+      setCommunityMembers([]);
+      setBackendAuditLogs([]);
+      setAllCommunities([]);
+      if (typeof window !== 'undefined' && window.location.hash !== '#/login') {
+        window.history.pushState(null, '', '#/login');
+      }
+      showToast('Session expired due to inactivity. Please sign in again to resume.');
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [showToast]);
 
-  const currentUser = useMemo(
-    () => state.users.find((u) => u.id === state.currentUserId) ?? null,
-    [state.users, state.currentUserId]
-  );
+  const loadCommunities = useCallback(async () => {
+    setCommunitiesLoading(true);
+    try {
+      const list = await communitiesApi.listPublic();
+      setCommunities(list);
+      setActiveCommunityState((prev) => {
+        if (prev && list.some((c) => c.id === prev.id)) {
+          return list.find((c) => c.id === prev.id) ?? prev;
+        }
+        return list[0] ?? null;
+      });
+      setBackendError(null);
+    } catch (err) {
+      setBackendError(
+        err instanceof ApiClientError
+          ? err.message
+          : 'Unable to connect to the FindIt backend API.'
+      );
+    } finally {
+      setCommunitiesLoading(false);
+    }
+  }, []);
 
-  const activeCommunity = useMemo(() => {
-    const targetId = currentUser?.activeCommunityId || state.communities[0]?.id;
-    return state.communities.find((c) => c.id === targetId) || state.communities[0];
-  }, [state.communities, currentUser]);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      await loadCommunities();
+      try {
+        const res = await authApi.refresh();
+        if (!active) return;
+        setCurrentUser(res.data.user);
+        setActiveCommunityState(res.data.activeCommunity);
+        setAccessibleCommunities(res.data.accessibleCommunities);
+        setMemberships(res.data.memberships);
+      } catch {
+        // No active refresh session cookie; remain unauthenticated
+      } finally {
+        if (active) {
+          setAuthLoading(false);
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [loadCommunities]);
+
+  const activeCommunity = activeCommunityState || communities[0] || EMPTY_COMMUNITY;
+
+  const refreshAdminData = useCallback(async () => {
+    if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'super_admin')) {
+      setCommunityMembers([]);
+      setBackendAuditLogs([]);
+      setAllCommunities([]);
+      setAdminError(null);
+      return;
+    }
+    if (!activeCommunity.id) return;
+    try {
+      const requests: [
+        Promise<CommunityMember[]>,
+        Promise<AuditLogEntry[]>,
+        Promise<Community[]> | null,
+      ] = [
+        communitiesApi.listMembers(activeCommunity.id),
+        communitiesApi.listAuditLogs(activeCommunity.id, 50),
+        currentUser.role === 'super_admin' ? communitiesApi.listAll(true) : null,
+      ];
+      const [members, logs, superAll] = await Promise.all([
+        requests[0],
+        requests[1],
+        requests[2] ?? Promise.resolve([]),
+      ]);
+      setCommunityMembers(members);
+      setBackendAuditLogs(logs);
+      if (currentUser.role === 'super_admin') {
+        setAllCommunities(superAll);
+      }
+      setAdminError(null);
+    } catch (err) {
+      setAdminError(
+        err instanceof ApiClientError
+          ? err.message
+          : 'Unable to load administrator data from backend.'
+      );
+    }
+  }, [currentUser, activeCommunity.id]);
+
+  useEffect(() => {
+    void refreshAdminData();
+  }, [refreshAdminData]);
 
   const appendAudit = (
     draft: PersistedState,
@@ -320,194 +618,258 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setScreen('messages');
   };
 
-  const switchCommunity = (communityId: string) => {
-    if (!currentUser) return;
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) =>
-        u.id === currentUser.id ? { ...u, activeCommunityId: communityId } : u
-      ),
-    }));
-    const comm = state.communities.find((c) => c.id === communityId);
-    showToast(`Switched workspace to ${comm?.shortName ?? 'Community'}`);
+  const switchCommunity: FindItContextValue['switchCommunity'] = async (communityId) => {
+    if (!currentUser) return { ok: false, error: 'Authentication required.' };
+    try {
+      const res = await authApi.switchCommunity(communityId);
+      setCurrentUser(res.data.user);
+      setActiveCommunityState(res.data.activeCommunity);
+      setAccessibleCommunities(res.data.accessibleCommunities);
+      setMemberships(res.data.memberships);
+      showToast(`Switched workspace to ${res.data.activeCommunity.shortName}`);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Unable to switch community.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
   };
 
-  const switchPersona = (userId: string) => {
-    const target = state.users.find((u) => u.id === userId);
-    if (!target) return;
-    if (target.status === 'suspended') {
-      showToast('This account is currently suspended by an administrator.');
-      return;
+  const logout = async () => {
+    await authApi.logout();
+    setAccessToken(null);
+    setCurrentUser(null);
+    setAccessibleCommunities([]);
+    setMemberships([]);
+    setAllCommunities([]);
+    setCommunityMembers([]);
+    setBackendAuditLogs([]);
+    try {
+      sessionStorage.removeItem(RETURN_SCREEN_KEY);
+    } catch {
+      // Ignore sessionStorage errors
     }
-    setState((prev) => ({ ...prev, currentUserId: userId }));
-    if (screen === 'landing' || screen === 'login') {
-      setScreen(target.role === 'admin' || target.role === 'super_admin' ? 'admin' : 'user-panel');
-    }
-    if (target.role === 'member' && screen === 'admin') {
-      setScreen('user-panel');
-    }
-    showToast(`Signed in as ${target.displayName} (${target.role.replace('_', ' ')})`);
-  };
-
-  const logout = () => {
-    setState((prev) => ({ ...prev, currentUserId: null }));
     setScreen('login');
     showToast('Signed out securely. Session invalidated.');
   };
 
-  const registerVisitor: FindItContextValue['registerVisitor'] = ({
+  const logoutAll = async () => {
+    await authApi.logoutAll();
+    setAccessToken(null);
+    setCurrentUser(null);
+    setAccessibleCommunities([]);
+    setMemberships([]);
+    setAllCommunities([]);
+    setCommunityMembers([]);
+    setBackendAuditLogs([]);
+    try {
+      sessionStorage.removeItem(RETURN_SCREEN_KEY);
+    } catch {
+      // Ignore sessionStorage errors
+    }
+    setScreen('login');
+    showToast('Signed out of all active devices.');
+  };
+
+  const registerVisitor: FindItContextValue['registerVisitor'] = async ({
     fullName,
     email,
+    password,
     communityId,
+    consentAccepted,
+    honeypot,
   }) => {
-    const comm = state.communities.find((c) => c.id === communityId) || state.communities[0];
-    const cleanName = fullName.trim() || 'Community Member';
-    const fallbackDomain = comm.allowedDomains[0] || 'community.org';
-    const normalizedEmail =
-      email.trim().toLowerCase() || `member-${Date.now()}@${fallbackDomain}`;
-
-    const initials = cleanName
-      .split(/\s+/)
-      .map((p) => p[0]?.toUpperCase() || '')
-      .join('')
-      .slice(0, 2);
-
-    const newUser: User = {
-      id: `user-${Date.now()}`,
-      displayName: cleanName,
-      email: normalizedEmail,
-      secondaryCommunityEmails: [],
-      role: 'member',
-      communityIds: [comm.id],
-      activeCommunityId: communityId,
-      status: 'pending',
-      trustScore: 80,
-      initials: initials || 'FM',
-      titleOrUnit: `${comm.shortName} Member`,
-      notificationPrefs: {
-        inAppMatches: true,
-        inAppClaims: true,
-        inAppMessages: true,
-        emailMatches: true,
-        emailClaims: true,
-        emailMessages: true,
-        dailyDigest: false,
-      },
-      blockedUserIds: [],
-      consentVersion: 'v1.2',
-      consentTimestamp: new Date().toISOString(),
-    };
-
-    setState((prev) => ({
-      ...prev,
-      users: [...prev.users, newUser],
-      auditLogs: appendAudit(prev, {
+    try {
+      const res = await authApi.register({
+        fullName,
+        email,
+        password,
         communityId,
-        actorName: newUser.displayName,
-        actorRole: 'member',
-        action: 'CONSENT_RECORDED',
-        targetEntity: 'User',
-        targetId: newUser.id,
-        details: `Pending registration created with consent v1.2.`,
-      }),
-    }));
-
-    return { ok: true, pendingVerificationEmail: normalizedEmail };
+        consentAccepted,
+        honeypot,
+      });
+      return {
+        ok: true,
+        pendingVerificationEmail: res.data.pendingVerificationEmail,
+        emailQueued: res.data.emailQueued,
+        devVerificationToken: res.meta.devVerificationToken,
+      };
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        const details = err.details as { pendingVerificationEmail?: string } | undefined;
+        return {
+          ok: false,
+          error: err.message,
+          code: err.code,
+          fieldErrors: extractFieldErrors(err.details),
+          pendingVerificationEmail: details?.pendingVerificationEmail,
+        };
+      }
+      return { ok: false, error: 'Registration failed. Please try again.' };
+    }
   };
 
-  const completeEmailVerification = (email: string) => {
-    const normalized = email.trim().toLowerCase();
-    const user = state.users.find((u) => u.email.toLowerCase() === normalized);
-    if (!user) return;
-    setState((prev) => ({
-      ...prev,
-      currentUserId: user.id,
-      users: prev.users.map((u) => (u.id === user.id ? { ...u, status: 'active' } : u)),
-      auditLogs: appendAudit(prev, {
-        communityId: user.activeCommunityId,
-        actorName: user.displayName,
-        actorRole: 'member',
-        action: 'EMAIL_VERIFIED',
-        targetEntity: 'User',
-        targetId: user.id,
-        details: 'Single-use verification link confirmed; membership activated.',
-      }),
-    }));
-    setScreen('user-panel');
-    showToast(`Welcome to FindIt, ${user.displayName}! Your community account is active.`);
+  const completeEmailVerification: FindItContextValue['completeEmailVerification'] = async (
+    token
+  ) => {
+    try {
+      const res = await authApi.verifyEmail(token);
+      setCurrentUser(res.data.user);
+      setActiveCommunityState(res.data.activeCommunity);
+      setAccessibleCommunities(res.data.accessibleCommunities);
+      setMemberships(res.data.memberships);
+      await loadCommunities();
+      if (res.data.purpose === 'verify_email') {
+        setScreen(resolvePostAuthScreen(res.data.user));
+      }
+      showToast(
+        res.data.purpose === 'join_community'
+          ? `Joined ${res.data.activeCommunity.name}!`
+          : `Welcome to FindIt, ${res.data.user.displayName}! Your community account is active.`
+      );
+      return { ok: true, purpose: res.data.purpose };
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        return { ok: false, error: err.message, code: err.code };
+      }
+      return { ok: false, error: 'Verification failed. Please request a new link.' };
+    }
   };
 
-  const loginVisitor: FindItContextValue['loginVisitor'] = (email, password) => {
-    const normalized = email.trim().toLowerCase();
-    if (!normalized) {
-      return { ok: false, error: 'Please enter your email address.' };
+  const resendVerificationEmail: FindItContextValue['resendVerificationEmail'] = async (
+    email,
+    purpose = 'verify_email'
+  ) => {
+    try {
+      const res = await authApi.resendVerification(email, purpose);
+      showToast(
+        res.data.emailQueued
+          ? 'Mail service is temporarily busy. Your verification email is queued for retry.'
+          : 'Verification email sent. Please check your inbox.'
+      );
+      return {
+        ok: true,
+        emailQueued: res.data.emailQueued,
+        devVerificationToken: res.meta.devVerificationToken,
+      };
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        return { ok: false, error: err.message, code: err.code };
+      }
+      return { ok: false, error: 'Unable to resend verification email.' };
     }
-    if (password !== undefined && password.trim().length === 0) {
-      return { ok: false, error: 'Please enter your password.' };
-    }
-    const user = state.users.find((u) => u.email.toLowerCase() === normalized);
-    if (!user) {
-      return { ok: false, error: 'No account found with that email address.' };
-    }
-    if (user.status === 'suspended') {
-      return { ok: false, error: 'This account is suspended. Contact an administrator.' };
-    }
-    if (user.status === 'pending') {
-      return { ok: false, error: 'Account pending email verification.' };
-    }
-    setState((prev) => ({ ...prev, currentUserId: user.id }));
-    setScreen(user.role === 'admin' || user.role === 'super_admin' ? 'admin' : 'user-panel');
-    showToast(`Signed in as ${user.displayName}`);
-    return { ok: true };
   };
 
-  // Multi-tenant isolation filter: EVERY tenant read scopes strictly by activeCommunity.id
+  const loginVisitor: FindItContextValue['loginVisitor'] = async (email, password, honeypot) => {
+    try {
+      const res = await authApi.login({ email, password, honeypot });
+      setCurrentUser(res.data.user);
+      setActiveCommunityState(res.data.activeCommunity);
+      setAccessibleCommunities(res.data.accessibleCommunities);
+      setMemberships(res.data.memberships);
+      setScreen(resolvePostAuthScreen(res.data.user));
+      showToast(`Signed in as ${res.data.user.displayName}`);
+      return { ok: true };
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        return {
+          ok: false,
+          error: err.message,
+          code: err.code,
+          fieldErrors: extractFieldErrors(err.details),
+        };
+      }
+      return { ok: false, error: 'Unable to sign in.' };
+    }
+  };
+
+  const forgotPassword: FindItContextValue['forgotPassword'] = async (email) => {
+    try {
+      const res = await authApi.forgotPassword(email);
+      return {
+        ok: true,
+        message: res.data.message,
+        emailQueued: res.data.emailQueued,
+        devResetToken: res.meta.devResetToken,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof ApiClientError ? err.message : 'Unable to request password reset.',
+      };
+    }
+  };
+
+  const resetPassword: FindItContextValue['resetPassword'] = async (token, newPassword) => {
+    try {
+      await authApi.resetPassword(token, newPassword);
+      showToast('Password reset successfully. Please sign in with your new password.');
+      return { ok: true };
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        return {
+          ok: false,
+          error: err.message,
+          code: err.code,
+          fieldErrors: extractFieldErrors(err.details),
+        };
+      }
+      return { ok: false, error: 'Unable to reset password.' };
+    }
+  };
+
+  const matchesActiveCommunity = useCallback(
+    (cid: string) => cid === activeCommunity.id || (activeCommunity.slug ? cid === activeCommunity.slug : false),
+    [activeCommunity.id, activeCommunity.slug]
+  );
+
+  // Multi-tenant isolation filter: EVERY tenant read scopes strictly by activeCommunity
   const communityItems = useMemo(
-    () => state.items.filter((i) => i.communityId === activeCommunity.id),
-    [state.items, activeCommunity.id]
+    () => state.items.filter((i) => matchesActiveCommunity(i.communityId)),
+    [state.items, matchesActiveCommunity]
   );
 
   const communityDropOffPoints = useMemo(
-    () => state.dropOffPoints.filter((d) => d.communityId === activeCommunity.id),
-    [state.dropOffPoints, activeCommunity.id]
+    () => state.dropOffPoints.filter((d) => matchesActiveCommunity(d.communityId)),
+    [state.dropOffPoints, matchesActiveCommunity]
   );
 
   const communityClaims = useMemo(
-    () => state.claims.filter((c) => c.communityId === activeCommunity.id),
-    [state.claims, activeCommunity.id]
+    () => state.claims.filter((c) => matchesActiveCommunity(c.communityId)),
+    [state.claims, matchesActiveCommunity]
   );
 
   const communityThreads = useMemo(() => {
     if (!currentUser) return [];
     return state.threads.filter((t) => {
-      if (t.communityId !== activeCommunity.id) return false;
+      if (!matchesActiveCommunity(t.communityId)) return false;
       if (currentUser.role === 'admin' || currentUser.role === 'super_admin') {
         return t.finderId === currentUser.id || t.claimantId === currentUser.id || t.adminEscalated;
       }
       return t.finderId === currentUser.id || t.claimantId === currentUser.id;
     });
-  }, [state.threads, activeCommunity.id, currentUser]);
+  }, [state.threads, matchesActiveCommunity, currentUser]);
 
   const communityNotifications = useMemo(() => {
     if (!currentUser) return [];
     return state.notifications.filter(
-      (n) => n.communityId === activeCommunity.id && (n.userId === currentUser.id || currentUser.role !== 'member')
+      (n) =>
+        matchesActiveCommunity(n.communityId) &&
+        (n.userId === currentUser.id || currentUser.role !== 'member')
     );
-  }, [state.notifications, activeCommunity.id, currentUser]);
+  }, [state.notifications, matchesActiveCommunity, currentUser]);
 
   const communityModerationCases = useMemo(
-    () => state.moderationCases.filter((m) => m.communityId === activeCommunity.id),
-    [state.moderationCases, activeCommunity.id]
+    () => state.moderationCases.filter((m) => matchesActiveCommunity(m.communityId)),
+    [state.moderationCases, matchesActiveCommunity]
   );
 
-  const communityAuditLogs = useMemo(
-    () => state.auditLogs.filter((a) => a.communityId === activeCommunity.id),
-    [state.auditLogs, activeCommunity.id]
-  );
+  // Strictly backend-persisted audit logs (no mock fallback)
+  const communityAuditLogs = backendAuditLogs;
 
   const communitySavedSearches = useMemo(
-    () => state.savedSearches.filter((s) => s.communityId === activeCommunity.id),
-    [state.savedSearches, activeCommunity.id]
+    () => state.savedSearches.filter((s) => matchesActiveCommunity(s.communityId)),
+    [state.savedSearches, matchesActiveCommunity]
   );
 
   const allMatchesForUser = useMemo(() => {
@@ -1404,30 +1766,36 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     showToast('Notification preferences saved.');
   };
 
-  const addSecondaryCommunityEmail = (email: string) => {
+  const addSecondaryCommunityEmail: FindItContextValue['addSecondaryCommunityEmail'] = async (
+    email,
+    communityId
+  ) => {
     if (!currentUser) return { ok: false, error: 'Unauthorized.' };
-    const normalized = email.trim().toLowerCase() || `secondary-${Date.now()}@${activeCommunity.allowedDomains[0] || 'community.org'}`;
+    const normalized = email.trim().toLowerCase();
     const domain = normalized.split('@')[1] || '';
-    const matchingComm =
-      state.communities.find((c) => c.allowedDomains.some((d) => d.toLowerCase() === domain)) ||
-      state.communities.find((c) => !currentUser.communityIds.includes(c.id)) ||
-      activeCommunity;
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) =>
-        u.id === currentUser.id
-          ? {
-              ...u,
-              secondaryCommunityEmails: Array.from(
-                new Set([...u.secondaryCommunityEmails, normalized])
-              ),
-              communityIds: Array.from(new Set([...u.communityIds, matchingComm.id])),
-            }
-          : u
-      ),
-    }));
-    showToast(`Verified secondary community: ${matchingComm.name}`);
-    return { ok: true };
+    const targetComm =
+      (communityId ? communities.find((c) => c.id === communityId) : undefined) ||
+      communities.find((c) => c.allowedDomains.some((d) => d.toLowerCase() === domain)) ||
+      communities.find((c) => c.type === 'public');
+
+    if (!targetComm) {
+      return { ok: false, error: 'No matching community found for that email domain.' };
+    }
+
+    try {
+      const res = await authApi.joinCommunity(targetComm.id, normalized);
+      showToast(`Verification email sent to ${res.data.pendingEmail} for ${res.data.community.name}.`);
+      return {
+        ok: true,
+        pendingEmail: res.data.pendingEmail,
+        devVerificationToken: res.meta.devVerificationToken,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof ApiClientError ? err.message : 'Could not join community.',
+      };
+    }
   };
 
   const requestAccountDeletion = () => {
@@ -1627,67 +1995,114 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     showToast(`Moderation case marked ${action}.`);
   };
 
-  const adminToggleUserSuspension = (userId: string, reason: string) => {
-    if (!currentUser) return;
-    const cleanReason = reason.trim() || 'Admin policy action';
-    const target = state.users.find((u) => u.id === userId);
-    if (!target) return;
+  const adminToggleUserSuspension = async (userId: string, reason: string) => {
+    if (!currentUser) return { ok: false, error: 'Authentication required.' };
+    const cleanReason = reason.trim();
+    if (cleanReason.length < 2) {
+      return { ok: false, error: 'A reason (at least 2 characters) is required.' };
+    }
+    const target = communityMembers.find((u) => u.id === userId);
+    if (!target) return { ok: false, error: 'Member not found.' };
     const nextStatus = target.status === 'suspended' ? 'active' : 'suspended';
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) => (u.id === userId ? { ...u, status: nextStatus } : u)),
-      auditLogs: appendAudit(prev, {
-        communityId: activeCommunity.id,
-        actorName: currentUser.displayName,
-        actorRole: currentUser.role,
-        action: nextStatus === 'suspended' ? 'USER_SUSPENDED' : 'USER_REINSTATED',
-        targetEntity: 'User',
-        targetId: target.displayName,
-        reason: cleanReason,
-        details: `Status changed ${target.status} -> ${nextStatus}`,
-      }),
-    }));
-    showToast(`${target.displayName} is now ${nextStatus}.`);
+    try {
+      await communitiesApi.updateMemberStatus(
+        activeCommunity.id,
+        userId,
+        nextStatus,
+        cleanReason
+      );
+      await Promise.all([refreshAdminData(), loadCommunities()]);
+      showToast(`${target.displayName} is now ${nextStatus}.`);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Failed to update member status.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
   };
 
-  const adminApproveUser = (userId: string) => {
-    if (!currentUser) return;
-    const target = state.users.find((u) => u.id === userId);
-    if (!target) return;
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) => (u.id === userId ? { ...u, status: 'active' } : u)),
-      auditLogs: appendAudit(prev, {
-        communityId: activeCommunity.id,
-        actorName: currentUser.displayName,
-        actorRole: currentUser.role,
-        action: 'USER_APPROVED',
-        targetEntity: 'User',
-        targetId: target.displayName,
-        details: `Membership approved (${target.status} -> active).`,
-      }),
-    }));
-    showToast(`${target.displayName} approved and activated.`);
+  const adminApproveUser = async (userId: string) => {
+    if (!currentUser) return { ok: false, error: 'Authentication required.' };
+    const target = communityMembers.find((u) => u.id === userId);
+    if (!target) return { ok: false, error: 'Member not found.' };
+    try {
+      await communitiesApi.updateMemberStatus(
+        activeCommunity.id,
+        userId,
+        'active',
+        'Admin membership approval'
+      );
+      await Promise.all([refreshAdminData(), loadCommunities()]);
+      showToast(`${target.displayName} approved and activated.`);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Failed to approve member.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
   };
 
-  const adminChangeUserRole = (userId: string, role: UserRole) => {
-    if (!currentUser || currentUser.role !== 'super_admin') return;
-    const target = state.users.find((u) => u.id === userId);
-    if (!target || target.role === role) return;
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) => (u.id === userId ? { ...u, role } : u)),
-      auditLogs: appendAudit(prev, {
-        communityId: activeCommunity.id,
-        actorName: currentUser.displayName,
-        actorRole: currentUser.role,
-        action: 'USER_ROLE_UPDATED',
-        targetEntity: 'User',
-        targetId: target.displayName,
-        details: `Role updated ${target.role} -> ${role}.`,
-      }),
-    }));
-    showToast(`Updated ${target.displayName}'s role to ${role.replace('_', ' ')}.`);
+  const adminWarnUser = async (userId: string, reason: string) => {
+    if (!currentUser) return { ok: false, error: 'Authentication required.' };
+    const cleanReason = reason.trim();
+    if (cleanReason.length < 2) {
+      return { ok: false, error: 'A reason (at least 2 characters) is required to issue a warning.' };
+    }
+    const target = communityMembers.find((u) => u.id === userId);
+    if (!target) return { ok: false, error: 'Member not found.' };
+    try {
+      await communitiesApi.warnMember(activeCommunity.id, userId, cleanReason);
+      await refreshAdminData();
+      showToast(`Formal warning issued to ${target.displayName}.`);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Failed to warn member.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
+  };
+
+  const superAdminLockAccount = async (userId: string, reason: string) => {
+    if (!currentUser || currentUser.role !== 'super_admin') {
+      return { ok: false, error: '403: Super Admin permissions required.' };
+    }
+    const cleanReason = reason.trim();
+    if (cleanReason.length < 2) {
+      return { ok: false, error: 'A reason (at least 2 characters) is required to lock an account.' };
+    }
+    const target = communityMembers.find((u) => u.id === userId);
+    try {
+      await communitiesApi.lockAccount(activeCommunity.id, userId, cleanReason);
+      await refreshAdminData();
+      showToast(`Account globally locked for ${target?.displayName || 'user'}. All sessions revoked.`);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Failed to lock account.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
+  };
+
+  const adminChangeUserRole = async (userId: string, role: 'member' | 'admin', reason: string) => {
+    if (!currentUser || currentUser.role !== 'super_admin') {
+      return { ok: false, error: '403: Super Admin permissions required.' };
+    }
+    const cleanReason = reason.trim();
+    if (cleanReason.length < 2) {
+      return { ok: false, error: 'A reason (at least 2 characters) is required for role changes.' };
+    }
+    const target = communityMembers.find((u) => u.id === userId);
+    if (!target || target.role === role) return { ok: false, error: 'No role change needed.' };
+    try {
+      await communitiesApi.updateMemberRole(activeCommunity.id, userId, role, cleanReason);
+      await refreshAdminData();
+      showToast(`Updated ${target.displayName}'s role to ${role.replace('_', ' ')}.`);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Failed to update member role.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
   };
 
   const adminSaveDropOffPoint: FindItContextValue['adminSaveDropOffPoint'] = (point) => {
@@ -1734,70 +2149,80 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     showToast('Drop-off point availability updated.');
   };
 
-  const adminUpdateCommunitySettings = (settings: Community['settings'], reason: string) => {
-    if (!currentUser) return;
-    setState((prev) => ({
-      ...prev,
-      communities: prev.communities.map((c) =>
-        c.id === activeCommunity.id ? { ...c, settings } : c
-      ),
-      auditLogs: appendAudit(prev, {
-        communityId: activeCommunity.id,
-        actorName: currentUser.displayName,
-        actorRole: currentUser.role,
-        action: 'COMMUNITY_SETTINGS_UPDATED',
-        targetEntity: 'Community',
-        targetId: activeCommunity.id,
-        reason: reason || 'Policy update',
-        details: `Expiry: ${settings.expiryDays}d, Posts/day: ${settings.maxPostsPerDay}, Open claims: ${settings.maxOpenClaims}`,
-      }),
-    }));
-    showToast('Community policies saved and audited.');
+  const adminUpdateCommunitySettings = async (settings: Community['settings'], reason: string) => {
+    if (!currentUser) return { ok: false, error: 'Authentication required.' };
+    const cleanReason = reason.trim();
+    if (cleanReason.length < 2) {
+      return { ok: false, error: 'A reason (at least 2 characters) is required for policy changes.' };
+    }
+    try {
+      const updated = await communitiesApi.updateSettings(
+        activeCommunity.id,
+        settings,
+        cleanReason
+      );
+      setActiveCommunityState(updated);
+      setCommunities((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      setAllCommunities((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      setAccessibleCommunities((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      await refreshAdminData();
+      showToast('Community policies saved and audited.');
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Failed to save community policies.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
   };
 
-  const superAdminCreateCommunity: FindItContextValue['superAdminCreateCommunity'] = (payload) => {
+  const superAdminCreateCommunity: FindItContextValue['superAdminCreateCommunity'] = async (
+    payload
+  ) => {
     if (!currentUser || currentUser.role !== 'super_admin') {
       return { ok: false, error: '403: Super Admin permissions required.' };
     }
-    const cleanName = payload.name.trim() || 'New Community';
-    const cleanShort = payload.shortName.trim() || cleanName;
-    const newComm: Community = {
-      id: `comm-${Date.now()}`,
-      name: cleanName,
-      shortName: cleanShort,
-      type: payload.type,
-      allowedDomains: payload.allowedDomains,
-      zones: payload.zones,
-      status: 'active',
-      memberCount: 1,
-      settings: {
-        expiryDays: 90,
-        maxPostsPerDay: 10,
-        maxOpenClaims: 5,
-        sensitiveCategories: ['ID Cards & Badges', 'Keys & Fobs', 'Wallets & Payment Cards'],
-      },
-    };
-    setState((prev) => ({
-      ...prev,
-      communities: [...prev.communities, newComm],
-      users: prev.users.map((u) =>
-        u.role === 'super_admin' || u.role === 'admin'
-          ? { ...u, communityIds: [...u.communityIds, newComm.id] }
-          : u
-      ),
-      auditLogs: appendAudit(prev, {
-        communityId: newComm.id,
-        actorName: currentUser.displayName,
-        actorRole: 'super_admin',
-        action: 'COMMUNITY_CREATED',
-        targetEntity: 'Community',
-        targetId: newComm.id,
-        reason: 'Super Admin onboarding',
-        details: `Onboarded ${newComm.name} (${newComm.type})`,
-      }),
-    }));
-    showToast(`Community "${newComm.name}" onboarded.`);
-    return { ok: true };
+    try {
+      const res = await communitiesApi.create(payload);
+      await loadCommunities();
+      const [me, all] = await Promise.all([authApi.me(), communitiesApi.listAll(true)]);
+      setCurrentUser(me.data.user);
+      setAccessibleCommunities(me.data.accessibleCommunities);
+      setMemberships(me.data.memberships);
+      setAllCommunities(all);
+      showToast(`Community "${res.community.name}" onboarded.`);
+      return {
+        ok: true,
+        invitedAdminEmail: res.invitedAdminEmail,
+        devInviteToken: res.devInviteToken,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof ApiClientError ? err.message : 'Could not create community.',
+      };
+    }
+  };
+
+  const superAdminUpdateCommunity: FindItContextValue['superAdminUpdateCommunity'] = async (
+    communityId,
+    payload
+  ) => {
+    if (!currentUser || currentUser.role !== 'super_admin') {
+      return { ok: false, error: '403: Super Admin permissions required.' };
+    }
+    try {
+      const updated = await communitiesApi.update(communityId, payload);
+      await Promise.all([loadCommunities(), refreshAdminData()]);
+      if (activeCommunity.id === updated.id && updated.status === 'active') {
+        setActiveCommunityState(updated);
+      }
+      showToast(`Community "${updated.name}" updated (${updated.status}).`);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Could not update community.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
   };
 
   const value: FindItContextValue = {
@@ -1807,16 +2232,31 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     openItemDetail,
     selectedThreadId,
     openMessageThread,
-    communities: state.communities,
+    communities,
+    allCommunities,
+    accessibleCommunities,
+    memberships,
     activeCommunity,
+    communityMembers,
+    authLoading,
+    communitiesLoading,
+    backendError,
+    adminError,
+    pendingUrlAction,
+    clearPendingUrlAction,
+    retryLoadCommunities: loadCommunities,
     switchCommunity,
     users: state.users,
     currentUser,
-    switchPersona,
     logout,
+    logoutAll,
     registerVisitor,
     completeEmailVerification,
+    resendVerificationEmail,
     loginVisitor,
+    forgotPassword,
+    resetPassword,
+    refreshAdminData,
     communityItems,
     communityDropOffPoints,
     communityClaims,
@@ -1859,11 +2299,14 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     adminResolveModerationCase,
     adminToggleUserSuspension,
     adminApproveUser,
+    adminWarnUser,
+    superAdminLockAccount,
     adminChangeUserRole,
     adminSaveDropOffPoint,
     adminToggleDropOffActive,
     adminUpdateCommunitySettings,
     superAdminCreateCommunity,
+    superAdminUpdateCommunity,
     toast,
     showToast,
   };
