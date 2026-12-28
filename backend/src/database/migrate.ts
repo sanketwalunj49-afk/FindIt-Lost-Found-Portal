@@ -6,7 +6,15 @@ import { AuthTokenModel } from '../modules/auth/auth-token.model.js';
 import { MembershipModel } from '../modules/auth/membership.model.js';
 import { SessionModel } from '../modules/auth/session.model.js';
 import { UserModel } from '../modules/auth/user.model.js';
+import { ClaimModel } from '../modules/claims/claim.model.js';
 import { AllowedDomainModel, CommunityModel } from '../modules/communities/community.model.js';
+import { DismissedMatchModel, SavedSearchModel } from '../modules/discovery/discovery.model.js';
+import { DropOffPointModel } from '../modules/drop-off-points/drop-off-point.model.js';
+import { ItemMediaModel } from '../modules/items/item-media.model.js';
+import { ItemModel } from '../modules/items/item.model.js';
+import { ChatMessageModel, MessageThreadModel } from '../modules/messaging/messaging.model.js';
+import { ModerationCaseModel } from '../modules/moderation/moderation.model.js';
+import { NotificationModel } from '../modules/notifications/notification.model.js';
 import { connectDatabase, disconnectDatabase } from './mongo.js';
 
 export interface DatabaseMigration {
@@ -29,6 +37,64 @@ const migrations: DatabaseMigration[] = [
         SessionModel.syncIndexes(),
         AuthTokenModel.syncIndexes(),
         AuditEventModel.syncIndexes(),
+      ]);
+    },
+  },
+  {
+    id: '002_module2_user_profile_privacy_indexes',
+    description:
+      'Sync Module 2 user profile/deletion indexes and backfill consentHistory from existing consent fields',
+    up: async (db) => {
+      await UserModel.syncIndexes();
+      const users = db.collection('users');
+      const docs = await users
+        .find({
+          $or: [{ consentHistory: { $exists: false } }, { consentHistory: { $size: 0 } }],
+        })
+        .project({ _id: 1, consentVersion: 1, consentTimestamp: 1 })
+        .toArray();
+
+      for (const doc of docs) {
+        await users.updateOne(
+          { _id: doc._id },
+          {
+            $set: {
+              consentHistory: [
+                {
+                  version: doc.consentVersion || 'v1.2',
+                  acceptedAt: doc.consentTimestamp || new Date(),
+                },
+              ],
+            },
+          }
+        );
+      }
+    },
+  },
+  {
+    id: '003_module3_items_media_dropoff_indexes',
+    description: 'Ensure indexes for items, item_media, and drop_off_points collections',
+    up: async () => {
+      await Promise.all([
+        DropOffPointModel.syncIndexes(),
+        ItemModel.syncIndexes(),
+        ItemMediaModel.syncIndexes(),
+      ]);
+    },
+  },
+  {
+    id: '004_module4_final_claims_messaging_notifications_moderation_indexes',
+    description:
+      'Ensure indexes for saved_searches, matches_dismissed, claims, message_threads, messages, notifications, and moderation_cases',
+    up: async () => {
+      await Promise.all([
+        SavedSearchModel.syncIndexes(),
+        DismissedMatchModel.syncIndexes(),
+        ClaimModel.syncIndexes(),
+        MessageThreadModel.syncIndexes(),
+        ChatMessageModel.syncIndexes(),
+        NotificationModel.syncIndexes(),
+        ModerationCaseModel.syncIndexes(),
       ]);
     },
   },

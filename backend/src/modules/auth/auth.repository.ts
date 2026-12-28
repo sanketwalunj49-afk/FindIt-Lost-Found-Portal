@@ -36,10 +36,15 @@ export interface UserDTO {
   trustScore?: number;
   initials: string;
   titleOrUnit: string;
+  avatarUrl: string | null;
   notificationPrefs: NotificationPreferences;
   blockedUserIds: string[];
   consentVersion: string;
   consentTimestamp: string;
+  consentHistory?: { version: string; acceptedAt: string }[];
+  deletionRequestedAt?: string | null;
+  deletionScheduledFor?: string | null;
+  deletionReason?: string | null;
 }
 
 export function toMembershipDTO(doc: MembershipDocument): MembershipDTO {
@@ -76,6 +81,7 @@ export function toUserDTO(
     status: user.status,
     initials: user.initials,
     titleOrUnit: user.titleOrUnit,
+    avatarUrl: user.avatarDataUrl ?? null,
     notificationPrefs: {
       inAppMatches: user.notificationPrefs.inAppMatches,
       inAppClaims: user.notificationPrefs.inAppClaims,
@@ -88,6 +94,25 @@ export function toUserDTO(
     blockedUserIds: user.blockedUserIds.map((id) => id.toString()),
     consentVersion: user.consentVersion,
     consentTimestamp: user.consentTimestamp.toISOString(),
+    consentHistory:
+      user.consentHistory && user.consentHistory.length > 0
+        ? user.consentHistory.map((c) => ({
+            version: c.version,
+            acceptedAt: new Date(c.acceptedAt).toISOString(),
+          }))
+        : [
+            {
+              version: user.consentVersion,
+              acceptedAt: user.consentTimestamp.toISOString(),
+            },
+          ],
+    deletionRequestedAt: user.deletionRequestedAt
+      ? user.deletionRequestedAt.toISOString()
+      : null,
+    deletionScheduledFor: user.deletionScheduledFor
+      ? user.deletionScheduledFor.toISOString()
+      : null,
+    deletionReason: user.deletionReason ?? null,
   };
 
   if (isAdminRole) {

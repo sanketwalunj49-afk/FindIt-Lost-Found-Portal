@@ -7,6 +7,7 @@ import {
   setUnauthorizedHandler,
 } from '../api/client';
 import { communitiesApi } from '../api/communitiesApi';
+import { usersApi } from '../api/usersApi';
 import {
   ASSET_IMAGES,
   INITIAL_CLAIMS,
@@ -38,9 +39,11 @@ import {
   ModerationCase,
   NotificationItem,
   NotificationPreferences,
+  PublicUser,
   SavedSearch,
   ScreenId,
   User,
+  UserHistory,
   UserRole,
 } from '../types/findit';
 import {
@@ -239,7 +242,7 @@ interface FindItContextValue {
   // Messaging
   sendMessage: (threadId: string, text: string) => { ok: boolean; error?: string; warning?: string };
   reportMessage: (messageId: string, reason: string) => void;
-  toggleBlockUser: (targetUserId: string) => void;
+  toggleBlockUser: (targetUserId: string) => Promise<{ ok: boolean; error?: string }>;
 
   // Trust & Flagging
   flagObject: (
@@ -249,11 +252,24 @@ interface FindItContextValue {
     reason: string
   ) => { ok: boolean; error?: string };
 
-  // Notifications & Profile
+  // Notifications & Profile (Module 2 — Real API-backed)
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
-  updateProfile: (displayName: string, titleOrUnit: string) => { ok: boolean; error?: string };
-  updateNotificationPrefs: (prefs: NotificationPreferences) => void;
+  blockedUsers: PublicUser[];
+  userHistory: UserHistory | null;
+  updateProfile: (payload: {
+    displayName?: string;
+    titleOrUnit?: string;
+    avatarUrl?: string | null;
+  }) => Promise<{ ok: boolean; error?: string; fieldErrors?: Record<string, string> }>;
+  updateNotificationPrefs: (
+    prefs: NotificationPreferences
+  ) => Promise<{ ok: boolean; error?: string }>;
+  recordConsent: (version: string) => Promise<{ ok: boolean; error?: string }>;
+  loadBlockedUsers: () => Promise<void>;
+  loadUserHistory: () => Promise<void>;
+  exportPersonalData: () => Promise<{ ok: boolean; data?: Record<string, unknown>; error?: string }>;
+  cancelAccountDeletion: () => Promise<{ ok: boolean; error?: string }>;
   addSecondaryCommunityEmail: (
     email: string,
     communityId?: string
@@ -263,7 +279,11 @@ interface FindItContextValue {
     pendingEmail?: string;
     devVerificationToken?: string;
   }>;
-  requestAccountDeletion: () => { ok: boolean; message: string };
+  requestAccountDeletion: (reason?: string) => Promise<{
+    ok: boolean;
+    message: string;
+    deletionScheduledFor?: string;
+  }>;
 
   // Admin & Super Admin
   confirmDropOffCustody: (itemId: string) => void;
@@ -296,6 +316,7 @@ interface FindItContextValue {
   }) => Promise<{
     ok: boolean;
     error?: string;
+    community?: Community;
     invitedAdminEmail?: string;
     devInviteToken?: string;
   }>;
@@ -350,12 +371,12 @@ function loadInitialState(): PersistedState {
 
 export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(loadInitialState);
-  const [screen, setScreenState] = useState<ScreenId>('login');
+  const [screen, setScreenState] = useState<ScreenId>('landing');
   const [selectedItemId, setSelectedItemId] = useState<string | null>('item-101');
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>('thread-1');
   const [toast, setToast] = useState<string | null>(null);
 
-  // Module 1 real backend state (no mock community/audit fallbacks)
+  // Module 1 backend-sourced state (strictly authenticated via HttpOnly refresh cookie + JWT)
   const [communities, setCommunities] = useState<Community[]>([]);
   const [allCommunities, setAllCommunities] = useState<Community[]>([]);
   const [accessibleCommunities, setAccessibleCommunities] = useState<Community[]>([]);
@@ -365,10 +386,12 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [communityMembers, setCommunityMembers] = useState<CommunityMember[]>([]);
   const [backendAuditLogs, setBackendAuditLogs] = useState<AuditLogEntry[]>([]);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
-  const [communitiesLoading, setCommunitiesLoading] = useState<boolean>(true);
+  const [communitiesLoading, setCommunitiesLoading] = useState<boolean>(false);
   const [backendError, setBackendError] = useState<string | null>(null);
   const [adminError, setAdminError] = useState<string | null>(null);
   const [pendingUrlAction, setPendingUrlAction] = useState<PendingUrlAction | null>(null);
+  const [blockedUsers, setBlockedUsers] = useState<PublicUser[]>([]);
+  const [userHistory, setUserHistory] = useState<UserHistory | null>(null);
 
   const clearPendingUrlAction = useCallback(() => {
     setPendingUrlAction(null);
@@ -456,7 +479,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
 
     if (!window.location.hash || window.location.hash === '#/' || window.location.hash === '#') {
-      window.history.replaceState(null, '', '#/login');
+      window.history.replaceState(null, '', '#/landing');
     } else {
       parseHash(window.location.hash);
     }
@@ -476,26 +499,25 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      setScreenState((prev) => {
-        if (prev !== 'login' && prev !== 'landing') {
-          try {
-            sessionStorage.setItem(RETURN_SCREEN_KEY, prev);
-          } catch {
-            // Ignore sessionStorage errors
-          }
+      try {
+        const currentHash = window.location.hash.replace(/^#\/?/, '').split('?')[0];
+        if (currentHash && currentHash !== 'login' && currentHash !== 'landing') {
+          sessionStorage.setItem(RETURN_SCREEN_KEY, currentHash);
         }
-        return 'login';
-      });
+      } catch {
+        // Ignore sessionStorage errors
+      }
+      setAccessToken(null);
       setCurrentUser(null);
       setAccessibleCommunities([]);
       setMemberships([]);
+      setAllCommunities([]);
       setCommunityMembers([]);
       setBackendAuditLogs([]);
-      setAllCommunities([]);
-      if (typeof window !== 'undefined' && window.location.hash !== '#/login') {
-        window.history.pushState(null, '', '#/login');
-      }
-      showToast('Session expired due to inactivity. Please sign in again to resume.');
+      setBlockedUsers([]);
+      setUserHistory(null);
+      setScreenState('login');
+      showToast('Your session expired. Please sign in again.');
     });
     return () => setUnauthorizedHandler(null);
   }, [showToast]);
@@ -516,7 +538,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setBackendError(
         err instanceof ApiClientError
           ? err.message
-          : 'Unable to connect to the FindIt backend API.'
+          : 'Unable to reach FindIt backend service. Ensure the API server is running.'
       );
     } finally {
       setCommunitiesLoading(false);
@@ -534,12 +556,13 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setActiveCommunityState(res.data.activeCommunity);
         setAccessibleCommunities(res.data.accessibleCommunities);
         setMemberships(res.data.memberships);
+        setBackendError(null);
       } catch {
-        // No active refresh session cookie; remain unauthenticated
+        if (!active) return;
+        setAccessToken(null);
+        setCurrentUser(null);
       } finally {
-        if (active) {
-          setAuthLoading(false);
-        }
+        if (active) setAuthLoading(false);
       }
     })();
     return () => {
@@ -554,6 +577,8 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setCommunityMembers([]);
       setBackendAuditLogs([]);
       setAllCommunities([]);
+      setBlockedUsers([]);
+      setUserHistory(null);
       setAdminError(null);
       return;
     }
@@ -644,6 +669,8 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setAllCommunities([]);
     setCommunityMembers([]);
     setBackendAuditLogs([]);
+    setBlockedUsers([]);
+    setUserHistory(null);
     try {
       sessionStorage.removeItem(RETURN_SCREEN_KEY);
     } catch {
@@ -662,6 +689,8 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setAllCommunities([]);
     setCommunityMembers([]);
     setBackendAuditLogs([]);
+    setBlockedUsers([]);
+    setUserHistory(null);
     try {
       sessionStorage.removeItem(RETURN_SCREEN_KEY);
     } catch {
@@ -1649,28 +1678,30 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     showToast('Message reported to Community Admin for safety review.');
   };
 
-  const toggleBlockUser = (targetUserId: string) => {
-    if (!currentUser) return;
+  const toggleBlockUser: FindItContextValue['toggleBlockUser'] = async (targetUserId) => {
+    if (!currentUser) return { ok: false, error: 'Authentication required.' };
     const isBlocked = currentUser.blockedUserIds.includes(targetUserId);
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) =>
-        u.id === currentUser.id
-          ? {
-              ...u,
-              blockedUserIds: isBlocked
-                ? u.blockedUserIds.filter((id) => id !== targetUserId)
-                : [...u.blockedUserIds, targetUserId],
-            }
-          : u
-      ),
-      threads: prev.threads.map((t) =>
-        (t.finderId === targetUserId || t.claimantId === targetUserId) && !isBlocked
-          ? { ...t, closed: true }
-          : t
-      ),
-    }));
-    showToast(isBlocked ? 'User unblocked.' : 'User blocked from messaging you.');
+    try {
+      const res = isBlocked
+        ? await usersApi.unblockUser(targetUserId)
+        : await usersApi.blockUser(targetUserId);
+      setCurrentUser((prev) => (prev ? { ...prev, blockedUserIds: res.blockedUserIds } : prev));
+      setBlockedUsers(res.blockedUsers);
+      if (!isBlocked) {
+        setState((prev) => ({
+          ...prev,
+          threads: prev.threads.map((t) =>
+            t.finderId === targetUserId || t.claimantId === targetUserId ? { ...t, closed: true } : t
+          ),
+        }));
+      }
+      showToast(isBlocked ? 'User unblocked.' : 'User blocked from messaging you.');
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Unable to update block list.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
   };
 
   const flagObject: FindItContextValue['flagObject'] = (
@@ -1742,28 +1773,102 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     showToast('All notifications marked as read.');
   };
 
-  const updateProfile = (displayName: string, titleOrUnit: string) => {
+  const loadBlockedUsers = useCallback(async () => {
+    if (!currentUser) {
+      setBlockedUsers([]);
+      return;
+    }
+    try {
+      const list = await usersApi.listBlocked();
+      setBlockedUsers(list);
+    } catch {
+      // Surface inline when needed
+    }
+  }, [currentUser]);
+
+  const loadUserHistory = useCallback(async () => {
+    if (!currentUser) {
+      setUserHistory(null);
+      return;
+    }
+    try {
+      const history = await usersApi.getHistory();
+      setUserHistory(history);
+    } catch {
+      // Surface inline when needed
+    }
+  }, [currentUser]);
+
+  const updateProfile: FindItContextValue['updateProfile'] = async (payload) => {
     if (!currentUser) return { ok: false, error: 'Unauthorized.' };
-    const nextName = displayName.trim() || currentUser.displayName;
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) =>
-        u.id === currentUser.id ? { ...u, displayName: nextName, titleOrUnit: titleOrUnit.trim() } : u
-      ),
-    }));
-    showToast('Public profile updated.');
-    return { ok: true };
+    try {
+      const updated = await usersApi.updateProfile(payload);
+      setCurrentUser(updated);
+      showToast('Public profile saved.');
+      return { ok: true };
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        return {
+          ok: false,
+          error: err.message,
+          fieldErrors: extractFieldErrors(err.details),
+        };
+      }
+      return { ok: false, error: 'Could not update profile.' };
+    }
   };
 
-  const updateNotificationPrefs = (prefs: NotificationPreferences) => {
-    if (!currentUser) return;
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) =>
-        u.id === currentUser.id ? { ...u, notificationPrefs: prefs } : u
-      ),
-    }));
-    showToast('Notification preferences saved.');
+  const updateNotificationPrefs: FindItContextValue['updateNotificationPrefs'] = async (prefs) => {
+    if (!currentUser) return { ok: false, error: 'Unauthorized.' };
+    try {
+      const res = await usersApi.updatePreferences(prefs);
+      setCurrentUser((prev) =>
+        prev ? { ...prev, notificationPrefs: res.notificationPrefs } : prev
+      );
+      showToast('Notification preferences saved.');
+      return { ok: true };
+    } catch (err) {
+      const msg =
+        err instanceof ApiClientError ? err.message : 'Could not save notification preferences.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
+  };
+
+  const recordConsent: FindItContextValue['recordConsent'] = async (version) => {
+    if (!currentUser) return { ok: false, error: 'Unauthorized.' };
+    try {
+      const res = await usersApi.recordConsent(version, true);
+      setCurrentUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              consentVersion: res.consentVersion,
+              consentTimestamp: res.consentTimestamp,
+              consentHistory: res.consentHistory,
+            }
+          : prev
+      );
+      showToast(`Consent recorded for version ${res.consentVersion}.`);
+      return { ok: true };
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Could not record consent.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
+  };
+
+  const exportPersonalData: FindItContextValue['exportPersonalData'] = async () => {
+    if (!currentUser) return { ok: false, error: 'Unauthorized.' };
+    try {
+      const data = await usersApi.exportData();
+      showToast('Personal data export generated.');
+      return { ok: true, data };
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Could not export personal data.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
   };
 
   const addSecondaryCommunityEmail: FindItContextValue['addSecondaryCommunityEmail'] = async (
@@ -1798,38 +1903,61 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
-  const requestAccountDeletion = () => {
+  const requestAccountDeletion: FindItContextValue['requestAccountDeletion'] = async (
+    reason
+  ) => {
     if (!currentUser) return { ok: false, message: 'Unauthorized.' };
-    const hasOpenClaim = state.claims.some(
-      (c) =>
-        c.claimantId === currentUser.id && ['Requested', 'Verified', 'Escalated'].includes(c.status)
-    );
-    if (hasOpenClaim) {
+    try {
+      const res = await usersApi.requestDeletion(reason);
+      setCurrentUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              deletionRequestedAt: res.deletionRequestedAt,
+              deletionScheduledFor: res.deletionScheduledFor,
+              deletionReason: res.deletionReason,
+            }
+          : prev
+      );
+      showToast('Account deletion request recorded.');
+      return {
+        ok: true,
+        message: res.message,
+        deletionScheduledFor: res.deletionScheduledFor,
+      };
+    } catch (err) {
       return {
         ok: false,
         message:
-          'Account deletion is blocked while you have active or escalated ownership claims. Resolve or cancel open claims first.',
+          err instanceof ApiClientError
+            ? err.message
+            : 'Unable to submit account deletion request.',
       };
     }
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) =>
-        u.id === currentUser.id ? { ...u, deletionRequestedAt: new Date().toISOString() } : u
-      ),
-      auditLogs: appendAudit(prev, {
-        communityId: activeCommunity.id,
-        actorName: currentUser.displayName,
-        actorRole: currentUser.role,
-        action: 'ACCOUNT_DELETION_REQUESTED',
-        targetEntity: 'User',
-        targetId: currentUser.id,
-        details: 'Deletion queued within 30-day retention policy.',
-      }),
-    }));
-    return {
-      ok: true,
-      message: 'Account deletion queued. Personal data will be anonymised per the 30-day retention policy.',
-    };
+  };
+
+  const cancelAccountDeletion: FindItContextValue['cancelAccountDeletion'] = async () => {
+    if (!currentUser) return { ok: false, error: 'Unauthorized.' };
+    try {
+      await usersApi.cancelDeletion();
+      setCurrentUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              deletionRequestedAt: null,
+              deletionScheduledFor: null,
+              deletionReason: null,
+            }
+          : prev
+      );
+      showToast('Account deletion request cancelled.');
+      return { ok: true };
+    } catch (err) {
+      const msg =
+        err instanceof ApiClientError ? err.message : 'Unable to cancel deletion request.';
+      showToast(msg);
+      return { ok: false, error: msg };
+    }
   };
 
   // Admin & Custodian actions
@@ -2192,6 +2320,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       showToast(`Community "${res.community.name}" onboarded.`);
       return {
         ok: true,
+        community: res.community,
         invitedAdminEmail: res.invitedAdminEmail,
         devInviteToken: res.devInviteToken,
       };
@@ -2289,8 +2418,15 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     flagObject,
     markNotificationRead,
     markAllNotificationsRead,
+    blockedUsers,
+    userHistory,
     updateProfile,
     updateNotificationPrefs,
+    recordConsent,
+    loadBlockedUsers,
+    loadUserHistory,
+    exportPersonalData,
+    cancelAccountDeletion,
     addSecondaryCommunityEmail,
     requestAccountDeletion,
     confirmDropOffCustody,

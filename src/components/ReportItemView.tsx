@@ -8,6 +8,8 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { ApiClientError, getAccessToken } from '../api/client';
+import { itemsApi } from '../api/itemsApi';
 import { useFindIt } from '../context/FindItContext';
 import { ASSET_IMAGES } from '../data/seedData';
 import { ItemCategory, ItemReport, ItemType, MatchSuggestion } from '../types/findit';
@@ -43,6 +45,10 @@ export const ReportItemView: React.FC = () => {
     communityDropOffPoints.find((d) => d.active)?.id || ''
   );
   const [photos, setPhotos] = useState<string[]>([]);
+  const [uploadedMediaIds, setUploadedMediaIds] = useState<string[]>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [sensitiveAck, setSensitiveAck] = useState(false);
   const [dismissedDup, setDismissedDup] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,30 +105,191 @@ export const ReportItemView: React.FC = () => {
     );
   }, [communityItems, reportType, title, dismissedDup]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setError(null);
     const files = Array.from(e.target.files || []);
-    for (const file of files) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setPhotos((prev) => [...prev, reader.result as string]);
-        }
-      };
-      reader.readAsDataURL(file);
-    }
     e.target.value = '';
+    if (files.length === 0) return;
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    const maxBytes = 5 * 1024 * 1024;
+
+    if (photos.length + files.length > 5) {
+      setError('Maximum 5 photos are allowed per report (FR-MEDIA-01).');
+      return;
+    }
+
+    for (const file of files) {
+      if (!allowedTypes.includes(file.type)) {
+        setError(`Unsupported file type (${file.type || 'unknown'}). Upload JPEG, PNG, or WebP only.`);
+        return;
+      }
+      if (file.size > maxBytes) {
+        setError(`"${file.name}" exceeds the 5 MB per-photo size limit.`);
+        return;
+      }
+
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () =>
+          typeof reader.result === 'string'
+            ? resolve(reader.result)
+            : reject(new Error('Failed to read image file.'));
+        reader.onerror = () => reject(new Error('Failed to read image file.'));
+        reader.readAsDataURL(file);
+      });
+
+      if (getAccessToken()) {
+        setUploadingPhoto(true);
+        try {
+          const uploaded = await itemsApi.uploadMedia(dataUrl);
+          setUploadedMediaIds((prev) => [...prev, uploaded.id]);
+          setPhotos((prev) => [...prev, uploaded.url || dataUrl]);
+        } catch (err) {
+          setError(err instanceof ApiClientError ? err.message : 'Photo upload failed.');
+          setUploadingPhoto(false);
+          return;
+        }
+        setUploadingPhoto(false);
+      } else {
+        setPhotos((prev) => [...prev, dataUrl]);
+      }
+    }
   };
 
   const addSamplePhoto = (url: string) => {
+    if (photos.length >= 5) {
+      setError('Maximum 5 photos are allowed per report.');
+      return;
+    }
     if (!photos.includes(url)) {
       setPhotos((prev) => [...prev, url]);
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setWarnings([]);
+
+    if (title.trim().length < 3) {
+      setError('Please enter a descriptive title (at least 3 characters).');
+      return;
+    }
+    if (publicDescription.trim().length < 5) {
+      setError('Please provide a public description (at least 5 characters).');
+      return;
+    }
+    if (!dateOccurred || new Date(dateOccurred).getTime() > Date.now() + 5 * 60_000) {
+      setError('Date lost or found cannot be in the future.');
+      return;
+    }
+    if (!locationZone.trim()) {
+      setError('Please select a campus zone / location.');
+      return;
+    }
+    if (reportType === 'found') {
+      if (photos.length < 1) {
+        setError('At least 1 photo is required for a found item report (FR-FOUND-01).');
+        return;
+      }
+      if (storageMethod === 'drop_off' && !dropOffPointId) {
+        setError('Please select an active drop-off point.');
+        return;
+      }
+      if (privateIdentifyingDetail.trim().length < 3) {
+        setError('A private identifying detail is required for ownership verification (FR-FOUND-02).');
+        return;
+      }
+      if (sensitive && storageMethod === 'with_finder' && !sensitiveAck) {
+        setError(
+          'Sensitive categories kept with the finder require explicit acknowledgement of photo masking guidance.'
+        );
+        return;
+      }
+    }
+
+    // Real backend API path when authenticated
+    if (getAccessToken() && (reportType === 'lost' || uploadedMediaIds.length > 0)) {
+      setSubmitting(true);
+      try {
+        const idempotencyKey = `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const apiRes = await itemsApi.create({
+          type: reportType,
+          title: title.trim(),
+          category,
+          publicDescription: publicDescription.trim(),
+          privateIdentifyingDetail:
+            reportType === 'found' ? privateIdentifyingDetail.trim() : undefined,
+          verificationQuestion:
+            reportType === 'found' ? verificationQuestion.trim() || undefined : undefined,
+          dateOccurred: new Date(dateOccurred).toISOString(),
+          locationZone,
+          storageMethod: reportType === 'found' ? storageMethod : undefined,
+          dropOffPointId:
+            reportType === 'found' && storageMethod === 'drop_off' ? dropOffPointId : undefined,
+          mediaIds: uploadedMediaIds,
+          sensitiveAcknowledged: sensitiveAck,
+          confirmDuplicate: dismissedDup,
+          idempotencyKey,
+        });
+
+        setWarnings(apiRes.warnings || []);
+        const mappedItem: ItemReport = {
+          id: apiRes.item.id,
+          code: apiRes.item.code,
+          communityId: apiRes.item.communityId,
+          type: apiRes.item.type,
+          title: apiRes.item.title,
+          category: apiRes.item.category,
+          isSensitive: apiRes.item.isSensitive,
+          publicDescription: apiRes.item.publicDescription,
+          privateIdentifyingDetail: apiRes.item.privateIdentifyingDetail ?? undefined,
+          verificationQuestion: apiRes.item.verificationQuestion ?? undefined,
+          dateOccurred: apiRes.item.dateOccurred,
+          locationZone: apiRes.item.locationZone,
+          approxDistanceKm: 0.4,
+          fuzzedCoords: { xPct: 50, yPct: 50 },
+          storageMethod: apiRes.item.storageMethod ?? undefined,
+          dropOffPointId: apiRes.item.dropOffPointId ?? undefined,
+          photos:
+            apiRes.item.media
+              .map((m) => m.url)
+              .filter((u): u is string => Boolean(u)).length > 0
+              ? apiRes.item.media.map((m) => m.url).filter((u): u is string => Boolean(u))
+              : photos,
+          exifStripped: apiRes.item.exifStripped,
+          reporterId: apiRes.item.reporterId,
+          reporterDisplayName: apiRes.item.reporterDisplayName,
+          status: apiRes.item.status,
+          adminVerified: apiRes.item.adminVerified,
+          custodianName: apiRes.item.custodianName ?? undefined,
+          flagCount: apiRes.item.flagCount,
+          flaggedBy: [],
+          version: apiRes.item.version,
+          renewCount: apiRes.item.renewCount,
+          statusHistory: apiRes.item.statusHistory,
+          createdAt: apiRes.item.createdAt,
+          updatedAt: apiRes.item.updatedAt,
+          expiresAt: apiRes.item.expiresAt,
+        };
+
+        const mappedMatches: MatchSuggestion[] = apiRes.candidateMatches.map((m) => ({
+          foundItem: apiRes.item.type === 'lost' ? { ...mappedItem, id: m.item.id, code: m.item.code, title: m.item.title, type: m.item.type, locationZone: m.item.locationZone } : mappedItem,
+          lostItem: apiRes.item.type === 'found' ? { ...mappedItem, id: m.item.id, code: m.item.code, title: m.item.title, type: m.item.type, locationZone: m.item.locationZone } : mappedItem,
+          score: m.score,
+          reasons: m.reasons,
+        }));
+
+        localStorage.removeItem(DRAFT_KEY);
+        setSubmittedResult({ item: mappedItem, matches: mappedMatches });
+      } catch (err) {
+        setError(err instanceof ApiClientError ? err.message : 'Could not submit report.');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     const res = createItemReport({
       type: reportType,
@@ -165,6 +332,14 @@ export const ReportItemView: React.FC = () => {
               </p>
             </div>
           </div>
+
+          {warnings.length > 0 && (
+            <div className="p-3 rounded-lg bg-amber-soft border border-amber/30 text-amber text-xs space-y-1">
+              {warnings.map((w, idx) => (
+                <p key={idx}>{w}</p>
+              ))}
+            </div>
+          )}
 
           <div className="p-4 bg-surface-low rounded-lg border border-outline-variant/40 flex items-center justify-between gap-4">
             <div className="min-w-0">
@@ -598,7 +773,10 @@ export const ReportItemView: React.FC = () => {
                     <ItemImage src={src} alt={`Upload preview ${idx + 1}`} />
                     <button
                       type="button"
-                      onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                      onClick={() => {
+                        setPhotos((prev) => prev.filter((_, i) => i !== idx));
+                        setUploadedMediaIds((prev) => prev.filter((_, i) => i !== idx));
+                      }}
                       aria-label="Remove photo"
                       className="absolute top-1.5 right-1.5 p-1 rounded bg-navy/80 text-white hover:bg-crimson cursor-pointer"
                     >
@@ -626,9 +804,14 @@ export const ReportItemView: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 text-sm font-semibold bg-navy text-white rounded-lg hover:bg-cobalt transition-colors cursor-pointer"
+              disabled={submitting || uploadingPhoto}
+              className="px-6 py-2.5 text-sm font-semibold bg-navy text-white rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
             >
-              Submit {reportType === 'lost' ? 'Lost' : 'Found'} Report
+              {uploadingPhoto
+                ? 'Sanitizing photo...'
+                : submitting
+                  ? 'Submitting...'
+                  : `Submit ${reportType === 'lost' ? 'Lost' : 'Found'} Report`}
             </button>
           </div>
         </form>

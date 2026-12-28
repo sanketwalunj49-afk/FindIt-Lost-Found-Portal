@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useFindIt } from '../context/FindItContext';
 import { ScreenId } from '../types/findit';
+import { AddCommunityModal } from './AddCommunityModal';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -36,10 +37,12 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   } = useFindIt();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [addCommunityOpen, setAddCommunityOpen] = useState(false);
 
   if (!currentUser) return <>{children}</>;
 
   const isAdmin = currentUser.role === 'admin' || currentUser.role === 'super_admin';
+  const isSuperAdmin = currentUser.role === 'super_admin';
 
   const navItems: {
     id: ScreenId;
@@ -125,6 +128,19 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               Public community · Stricter verification
             </p>
           )}
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setAddCommunityOpen(true);
+              }}
+              className="mt-2 w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cobalt-soft text-cobalt text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              <span>Add Community</span>
+            </button>
+          )}
         </div>
 
         <nav aria-label="Primary portal navigation" className="space-y-1 px-1">
@@ -164,9 +180,17 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       {/* Account Identity & Sign Out */}
       <div className="pt-4 border-t border-outline-variant/50 space-y-3 px-2">
         <div className="flex items-center gap-2.5 px-1 py-1">
-          <div className="w-8 h-8 rounded-lg bg-navy text-white text-xs font-bold flex items-center justify-center shrink-0">
-            {currentUser.initials}
-          </div>
+          {currentUser.avatarUrl ? (
+            <img
+              src={currentUser.avatarUrl}
+              alt={`${currentUser.displayName} avatar`}
+              className="w-8 h-8 rounded-lg object-cover border border-outline-variant/50 shrink-0"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-lg bg-navy text-white text-xs font-bold flex items-center justify-center shrink-0">
+              {currentUser.initials}
+            </div>
+          )}
           <div className="min-w-0">
             <p className="text-xs font-semibold text-on-surface truncate">
               {currentUser.displayName}
@@ -292,6 +316,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         >
           {toast}
         </div>
+      )}
+
+      {isSuperAdmin && (
+        <AddCommunityModal
+          open={addCommunityOpen}
+          onClose={() => setAddCommunityOpen(false)}
+        />
       )}
     </div>
   );

@@ -13,6 +13,11 @@ export interface NotificationPreferences {
   dailyDigest: boolean;
 }
 
+export interface ConsentRecord {
+  version: string;
+  acceptedAt: Date;
+}
+
 export interface UserAttrs {
   displayName: string;
   email: string;
@@ -24,10 +29,15 @@ export interface UserAttrs {
   trustScore: number;
   initials: string;
   titleOrUnit: string;
+  avatarDataUrl: string | null;
   notificationPrefs: NotificationPreferences;
   blockedUserIds: Types.ObjectId[];
   consentVersion: string;
   consentTimestamp: Date;
+  consentHistory: ConsentRecord[];
+  deletionRequestedAt: Date | null;
+  deletionScheduledFor: Date | null;
+  deletionReason: string | null;
   emailVerifiedAt: Date | null;
   failedLoginAttempts: number;
   lockedUntil: Date | null;
@@ -36,6 +46,14 @@ export interface UserAttrs {
 }
 
 export type UserDocument = HydratedDocument<UserAttrs>;
+
+const consentRecordSchema = new Schema<ConsentRecord>(
+  {
+    version: { type: String, required: true, trim: true },
+    acceptedAt: { type: Date, required: true },
+  },
+  { _id: false }
+);
 
 const notificationPrefsSchema = new Schema<NotificationPreferences>(
   {
@@ -110,6 +128,10 @@ const userSchema = new Schema<UserAttrs>(
       trim: true,
       maxlength: 100,
     },
+    avatarDataUrl: {
+      type: String,
+      default: null,
+    },
     notificationPrefs: {
       type: notificationPrefsSchema,
       default: () => ({}),
@@ -126,6 +148,25 @@ const userSchema = new Schema<UserAttrs>(
     consentTimestamp: {
       type: Date,
       required: true,
+    },
+    consentHistory: {
+      type: [consentRecordSchema],
+      default: [],
+    },
+    deletionRequestedAt: {
+      type: Date,
+      default: null,
+      sparse: true,
+      index: true,
+    },
+    deletionScheduledFor: {
+      type: Date,
+      default: null,
+    },
+    deletionReason: {
+      type: String,
+      default: null,
+      maxlength: 300,
     },
     emailVerifiedAt: {
       type: Date,

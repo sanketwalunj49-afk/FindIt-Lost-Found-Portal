@@ -85,9 +85,17 @@ export const UserPanelView: React.FC = () => {
       {/* Member Welcome Banner */}
       <section className="bg-navy text-white rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-sm">
         <div className="flex items-start sm:items-center gap-4 min-w-0">
-          <div className="w-14 h-14 rounded-2xl bg-cobalt text-white font-display font-bold text-lg flex items-center justify-center shrink-0 border border-white/15">
-            {currentUser.initials}
-          </div>
+          {currentUser.avatarUrl ? (
+            <img
+              src={currentUser.avatarUrl}
+              alt={`${currentUser.displayName} avatar`}
+              className="w-14 h-14 rounded-2xl object-cover border border-white/20 shrink-0"
+            />
+          ) : (
+            <div className="w-14 h-14 rounded-2xl bg-cobalt text-white font-display font-bold text-lg flex items-center justify-center shrink-0 border border-white/15">
+              {currentUser.initials}
+            </div>
+          )}
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-display font-bold tracking-tight truncate">

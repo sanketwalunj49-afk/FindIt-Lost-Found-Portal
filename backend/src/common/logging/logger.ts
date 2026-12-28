@@ -18,8 +18,12 @@ const REDACTED_PATHS = [
   'authorization',
   'cookie',
   'secret',
+  'avatarUrl',
+  'avatarDataUrl',
+  'dataUrl',
   'privateIdentifyingDetail',
   'answerToQuestion',
+  'uniqueIdentifierDesc',
   'req.headers.authorization',
   'req.headers.cookie',
   '*.password',
@@ -32,8 +36,12 @@ const REDACTED_PATHS = [
   '*.devResetToken',
   '*.devInviteToken',
   '*.secret',
+  '*.avatarUrl',
+  '*.avatarDataUrl',
+  '*.dataUrl',
   '*.privateIdentifyingDetail',
   '*.answerToQuestion',
+  '*.uniqueIdentifierDesc',
 ];
 
 export interface CreateLoggerOptions {

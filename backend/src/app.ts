@@ -35,6 +35,8 @@ export function createApp(options?: CreateAppOptions): Express {
     })
   );
   app.use(cookieParser());
+  // Route-scoped higher limit strictly for single image upload (<= 5 MB binary -> ~6.7 MB base64)
+  app.use(`${config.API_PREFIX}/items/media`, express.json({ limit: '8mb' }));
   app.use(express.json({ limit: config.REQUEST_BODY_LIMIT }));
   app.use(express.urlencoded({ extended: true, limit: config.REQUEST_BODY_LIMIT }));
   app.use(createRequestLoggerMiddleware(logger));

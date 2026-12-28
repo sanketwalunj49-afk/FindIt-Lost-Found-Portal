@@ -179,10 +179,16 @@ export async function apiRequest<T>(
 
   if (!res.ok) {
     const errBody = json as ApiErrorEnvelope | null;
+    const isProxyGatewayError =
+      !errBody?.error?.message && (res.status === 502 || res.status === 503 || res.status === 504);
     throw new ApiClientError({
       status: res.status,
-      code: errBody?.error?.code ?? 'REQUEST_FAILED',
-      message: errBody?.error?.message ?? `Request failed with status ${res.status}`,
+      code: isProxyGatewayError
+        ? 'BACKEND_UNAVAILABLE'
+        : (errBody?.error?.code ?? 'REQUEST_FAILED'),
+      message: isProxyGatewayError
+        ? 'Backend API server is unreachable (port 4000). Start it with: cd backend && npm run dev:memory'
+        : (errBody?.error?.message ?? `Request failed with status ${res.status}`),
       details: errBody?.error?.details,
       requestId: errBody?.meta?.requestId,
     });

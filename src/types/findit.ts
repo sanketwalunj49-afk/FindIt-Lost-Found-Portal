@@ -24,6 +24,7 @@ export type ItemStatus =
   | 'Handover Scheduled'
   | 'Awaiting Confirmation'
   | 'Returned'
+  | 'Resolved'
   | 'Closed'
   | 'Under Review'
   | 'Expired'
@@ -112,6 +113,46 @@ export interface NotificationPreferences {
   dailyDigest: boolean;
 }
 
+export interface ConsentHistoryEntry {
+  version: string;
+  acceptedAt: string;
+}
+
+export interface PublicUser {
+  id: string;
+  displayName: string;
+  initials: string;
+  titleOrUnit: string;
+  avatarUrl: string | null;
+}
+
+export interface DirectoryUser extends PublicUser {
+  isBlocked: boolean;
+}
+
+export interface HistoryRecord {
+  id: string;
+  code?: string;
+  type: 'lost' | 'found' | 'claim';
+  title: string;
+  category?: string;
+  status: string;
+  locationZone?: string;
+  updatedAt: string;
+}
+
+export interface UserHistory {
+  lostItems: HistoryRecord[];
+  foundItems: HistoryRecord[];
+  claims: HistoryRecord[];
+  counts: {
+    lost: number;
+    found: number;
+    claims: number;
+    total: number;
+  };
+}
+
 export interface User {
   id: string;
   displayName: string;
@@ -125,11 +166,15 @@ export interface User {
   trustScore?: number;
   initials: string;
   titleOrUnit: string;
+  avatarUrl?: string | null;
   notificationPrefs: NotificationPreferences;
   blockedUserIds: string[];
   consentVersion: string;
   consentTimestamp: string;
-  deletionRequestedAt?: string;
+  consentHistory?: ConsentHistoryEntry[];
+  deletionRequestedAt?: string | null;
+  deletionScheduledFor?: string | null;
+  deletionReason?: string | null;
 }
 
 export interface StatusHistoryEntry {
@@ -166,6 +211,8 @@ export interface ItemReport {
   flagCount: number;
   flaggedBy: string[];
   hiddenReason?: string;
+  version?: number;
+  renewCount?: number;
   statusHistory: StatusHistoryEntry[];
   createdAt: string;
   updatedAt: string;

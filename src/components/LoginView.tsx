@@ -21,6 +21,13 @@ import { useFindIt } from '../context/FindItContext';
 import type { Community } from '../types/findit';
 
 type AuthTab = 'login' | 'register' | 'forgot';
+const REMEMBER_EMAIL_KEY = 'findit_remembered_email';
+
+const DEV_DEMO_ACCOUNTS = [
+  { label: 'Member (Aarav)', role: 'member', email: 'aarav.sharma@university.edu' },
+  { label: 'Admin (Meera)', role: 'admin', email: 'meera.rao@university.edu' },
+  { label: 'Super Admin (Jordan)', role: 'super_admin', email: 'jordan.davis@findit.portal' },
+] as const;
 
 function evaluatePassword(pw: string) {
   return {
@@ -77,11 +84,26 @@ export const LoginView: React.FC = () => {
   } = useFindIt();
 
   const [tab, setTab] = useState<AuthTab>('login');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => {
+    try {
+      return localStorage.getItem(REMEMBER_EMAIL_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [rememberEmail, setRememberEmail] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem(REMEMBER_EMAIL_KEY));
+    } catch {
+      return true;
+    }
+  });
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [devLoginEmail, setDevLoginEmail] = useState<string | null>(null);
+  const [devTokenAutoFilled, setDevTokenAutoFilled] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -213,6 +235,33 @@ export const LoginView: React.FC = () => {
       if (res.code === 'EMAIL_NOT_VERIFIED') {
         setPendingEmail(email.trim().toLowerCase());
       }
+      return;
+    }
+
+    try {
+      if (rememberEmail) {
+        localStorage.setItem(REMEMBER_EMAIL_KEY, email.trim().toLowerCase());
+      } else {
+        localStorage.removeItem(REMEMBER_EMAIL_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleQuickDemoSignIn = async (demoEmail: string) => {
+    if (!import.meta.env.DEV || submitting) return;
+    clearFeedback();
+    setEmail(demoEmail);
+    setPassword('FindItDemo123!');
+    setDevLoginEmail(demoEmail);
+    setSubmitting(true);
+    const res = await loginVisitor(demoEmail, 'FindItDemo123!', '');
+    setSubmitting(false);
+    setDevLoginEmail(null);
+    if (!res.ok) {
+      setAuthError(res.error || 'Demo sign-in failed. Ensure backend is running.');
+      setAuthErrorCode(res.code || null);
     }
   };
 
@@ -267,6 +316,9 @@ export const LoginView: React.FC = () => {
       setResendCooldown(60);
       if (res.devVerificationToken) {
         setVerificationToken(res.devVerificationToken);
+        setDevTokenAutoFilled(true);
+      } else {
+        setDevTokenAutoFilled(false);
       }
     }
   };
@@ -566,6 +618,12 @@ export const LoginView: React.FC = () => {
                     as pending and we will email you shortly.
                   </div>
                 )}
+                {devTokenAutoFilled && (
+                  <div className="p-2.5 rounded-lg bg-emerald-soft/70 text-emerald text-[11px] font-medium">
+                    Dev mode: verification token auto-filled below — click verify to enter the
+                    portal right away.
+                  </div>
+                )}
 
                 <div>
                   <label htmlFor="verify-token" className="block text-xs font-semibold text-on-surface mb-1">
@@ -670,6 +728,8 @@ export const LoginView: React.FC = () => {
                       <input
                         id="login-email"
                         type="email"
+                        autoComplete="email"
+                        autoFocus={!email}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         aria-invalid={Boolean(fieldErrors.email)}
@@ -706,6 +766,8 @@ export const LoginView: React.FC = () => {
                       <input
                         id="login-password"
                         type={showPassword ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        autoFocus={Boolean(email)}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         aria-invalid={Boolean(fieldErrors.password)}
@@ -727,6 +789,16 @@ export const LoginView: React.FC = () => {
                       </p>
                     )}
                   </div>
+
+                  <label className="inline-flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={rememberEmail}
+                      onChange={(e) => setRememberEmail(e.target.checked)}
+                      className="rounded border-outline-variant text-cobalt focus:ring-cobalt"
+                    />
+                    <span>Remember my email on this device</span>
+                  </label>
                 </div>
 
                 {authNotice && (
@@ -737,9 +809,20 @@ export const LoginView: React.FC = () => {
                 {authError && (
                   <div
                     role="alert"
-                    className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-semibold"
+                    className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-semibold space-y-1.5"
                   >
-                    {authError}
+                    <p>{authError}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTab('forgot');
+                        setResetEmail(email);
+                        clearFeedback();
+                      }}
+                      className="underline font-semibold text-navy cursor-pointer"
+                    >
+                      Trouble signing in? Reset password →
+                    </button>
                   </div>
                 )}
 
@@ -749,9 +832,31 @@ export const LoginView: React.FC = () => {
                   className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
                 >
                   <LogIn className="w-4 h-4" />
-                  <span>{submitting ? 'Signing in...' : 'Login'}</span>
+                  <span>{submitting && !devLoginEmail ? 'Signing in...' : 'Sign In'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
+
+                {import.meta.env.DEV && (
+                  <div className="pt-3 border-t border-outline-variant/40 space-y-2">
+                    <p className="text-[11px] font-medium text-on-surface-variant">
+                      One-click demo sign-in{' '}
+                      <span className="font-mono">(dev only · FindItDemo123!)</span>
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {DEV_DEMO_ACCOUNTS.map((acct) => (
+                        <button
+                          key={acct.email}
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => void handleQuickDemoSignIn(acct.email)}
+                          className="px-3 py-1.5 rounded-lg bg-surface-low border border-outline-variant/60 text-xs font-semibold text-navy hover:border-cobalt hover:bg-cobalt-soft/40 hover:text-cobalt transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                          {devLoginEmail === acct.email ? 'Signing in...' : acct.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </form>
             ) : tab === 'register' ? (
               <form onSubmit={handleRegisterSubmit} noValidate className="space-y-4">
@@ -782,6 +887,7 @@ export const LoginView: React.FC = () => {
                     <input
                       id="reg-name"
                       type="text"
+                      autoComplete="name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       aria-invalid={Boolean(fieldErrors.fullName)}
@@ -804,14 +910,23 @@ export const LoginView: React.FC = () => {
                       <select
                         id="reg-community"
                         value={effectiveCommunityId}
+                        disabled={communitiesLoading || communities.length === 0}
                         onChange={(e) => setCommunityId(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg"
+                        className="w-full pl-9 pr-3 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        {communities.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
+                        {communities.length === 0 ? (
+                          <option value="">
+                            {communitiesLoading
+                              ? 'Loading communities...'
+                              : 'Backend offline — click Retry'}
                           </option>
-                        ))}
+                        ) : (
+                          communities.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))
+                        )}
                       </select>
                     </div>
                   </div>
@@ -824,6 +939,7 @@ export const LoginView: React.FC = () => {
                   <input
                     id="reg-email"
                     type="email"
+                    autoComplete="email"
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
                     aria-invalid={Boolean(fieldErrors.email)}
@@ -840,14 +956,26 @@ export const LoginView: React.FC = () => {
                     </p>
                   )}
                   {domainHint?.matched ? (
-                    <p className="text-[11px] text-emerald mt-1 font-medium">
-                      Domain matched: {domainHint.matched.name}
+                    <p className="text-[11px] text-emerald mt-1 font-medium flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>Domain matched: {domainHint.matched.name}</span>
                     </p>
-                  ) : domainHint && !domainHint.matched && domainHint.alternatives.length > 0 ? (
-                    <p className="text-[11px] text-amber mt-1">
-                      Not matched to a private community. You can join:{' '}
-                      {domainHint.alternatives.map((c) => c.name).join(', ')}.
-                    </p>
+                  ) : domainHint &&
+                    !domainHint.matched &&
+                    selectedCommunity?.type !== 'public' &&
+                    domainHint.alternatives.length > 0 ? (
+                    <div className="mt-1.5 p-2 rounded-lg bg-amber-soft/70 text-amber text-[11px] flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        Not in {selectedCommunity?.shortName}&apos;s allowed domain list.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setCommunityId(domainHint.alternatives[0].id)}
+                        className="font-semibold underline text-navy cursor-pointer"
+                      >
+                        Switch to {domainHint.alternatives[0].shortName}
+                      </button>
+                    </div>
                   ) : selectedCommunity && selectedCommunity.allowedDomains.length > 0 ? (
                     <p className="text-[11px] text-on-surface-variant mt-1">
                       Accepted domains: {selectedCommunity.allowedDomains.map((d) => `@${d}`).join(', ')}
@@ -863,6 +991,7 @@ export const LoginView: React.FC = () => {
                     <input
                       id="reg-password"
                       type={showRegPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
                       aria-invalid={Boolean(fieldErrors.password)}

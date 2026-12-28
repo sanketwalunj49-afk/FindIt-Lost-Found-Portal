@@ -3,6 +3,7 @@ import { hashPassword } from '../common/security/password.js';
 import type { UserRole } from '../common/types/api.js';
 import { loadEnv } from '../config/env.js';
 import { AllowedDomainModel, CommunityModel } from '../modules/communities/community.model.js';
+import { DropOffPointModel } from '../modules/drop-off-points/drop-off-point.model.js';
 import { MembershipModel } from '../modules/auth/membership.model.js';
 import { UserModel } from '../modules/auth/user.model.js';
 import { connectDatabase, disconnectDatabase } from './mongo.js';
@@ -154,6 +155,39 @@ const SEED_USERS: SeedUserDef[] = [
   },
 ];
 
+const SEED_DROPOFF_POINTS = [
+  {
+    communitySlug: 'comm-univ',
+    name: 'Student Union Security Desk',
+    location: 'Student Union Ground Floor, Desk B',
+    hours: 'Mon–Sun, 7:00 AM – 10:00 PM',
+  },
+  {
+    communitySlug: 'comm-univ',
+    name: 'Science Library Circulation Desk',
+    location: 'Science Library Main Lobby',
+    hours: 'Mon–Fri, 8:00 AM – 9:00 PM',
+  },
+  {
+    communitySlug: 'comm-univ',
+    name: 'North Gate Dispatch Booth',
+    location: 'North Gate Entry Plaza',
+    hours: '24/7 Staffed',
+  },
+  {
+    communitySlug: 'comm-corp',
+    name: 'Building A Reception Desk',
+    location: 'Main Atrium Security Counter',
+    hours: 'Mon–Fri, 7:30 AM – 7:00 PM',
+  },
+  {
+    communitySlug: 'comm-city',
+    name: 'Central Transit Lost Property Office',
+    location: 'Concourse Level, Window 4',
+    hours: 'Daily, 8:00 AM – 8:00 PM',
+  },
+];
+
 /**
  * Idempotently seeds initial pilot communities, allowed domains, and verified users.
  */
@@ -244,6 +278,25 @@ export async function seedModuleOneData(seedPassword = DEFAULT_SEED_PASSWORD): P
       status: 'active',
     });
     await CommunityModel.updateOne({ _id: comm._id }, { $set: { memberCount: activeCount } });
+  }
+
+  // Idempotently seed pilot drop-off points per community (Module 3 / FR-ORG-03)
+  for (const dp of SEED_DROPOFF_POINTS) {
+    const comm = communityMap.get(dp.communitySlug);
+    if (!comm) continue;
+    await DropOffPointModel.updateOne(
+      { communityId: comm._id, name: dp.name },
+      {
+        $setOnInsert: {
+          communityId: comm._id,
+          name: dp.name,
+          location: dp.location,
+          hours: dp.hours,
+          active: true,
+        },
+      },
+      { upsert: true }
+    );
   }
 
   return {

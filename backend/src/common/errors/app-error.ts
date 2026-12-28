@@ -60,6 +60,12 @@ export class ConflictError extends AppError {
   }
 }
 
+export class GoneError extends AppError {
+  constructor(message = 'Resource no longer available', code = 'GONE') {
+    super({ statusCode: 410, code, message });
+  }
+}
+
 export class LockedError extends AppError {
   public readonly retryAfterSeconds?: number;
 

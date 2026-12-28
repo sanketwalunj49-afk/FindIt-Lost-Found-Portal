@@ -15,7 +15,14 @@ At this foundation stage, the backend provides:
 - Liveness (`/api/v1/health`) and database readiness (`/api/v1/health/ready`) endpoints
 - Automated foundation test suite (`vitest` + `supertest`)
 
-Business Module 1 (Identity, Authentication, Community Tenancy, RBAC, and Audit Logging) is implemented under `backend/src/modules/auth`, `backend/src/modules/communities`, and `backend/src/modules/audit`. Modules 2–9 (lost/found reports, claims, messaging, notifications, moderation, reporting) remain deferred and will be added module by module.
+All Phase 1 MVP business modules are implemented under `backend/src/modules/`:
+
+- **Module 1**: `auth`, `communities`, `audit` (identity, auth, multi-tenant RBAC, audit logging)
+- **Module 2**: `users` (profile, notification preferences, blocking, consent history, report history, data export, 30-day deletion requests)
+- **Module 3**: `drop-off-points`, `items` (lost & found reporting, pure Node.js EXIF/GPS/XMP stripping, private detail isolation)
+- **Module 4 (Final)**: `discovery` (geo-radius search, saved searches, rule-based matching), `claims` (verification, competing hold, handover tracking, desk return), `messaging` (masked threads, rate limiting, block checks, safety warnings), `notifications` (in-app + email respecting preferences, 90-day TTL), `moderation` (3-flag auto-hide, admin queue), `reporting` (KPIs, formula-safe CSV export, Super Admin platform metrics)
+
+See `../docs/DEPLOYMENT.md` and `Dockerfile` for production build and deployment instructions.
 
 ## Technology Stack
 
