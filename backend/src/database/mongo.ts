@@ -18,6 +18,7 @@ const READY_STATE_MAP: Record<number, DatabaseConnectionState> = {
 };
 
 let listenersRegistered = false;
+let connectPromise: Promise<void> | null = null;
 
 /**
  * Redacts userinfo credentials from a MongoDB URI before logging.
@@ -80,6 +81,11 @@ export async function connectDatabase(config: EnvConfig, logger: AppLogger): Pro
     return;
   }
 
+  if (connectPromise) {
+    await connectPromise;
+    return;
+  }
+
   registerConnectionListeners(logger);
 
   const safeUri = sanitizeMongoUri(config.MONGODB_URI);
@@ -93,14 +99,22 @@ export async function connectDatabase(config: EnvConfig, logger: AppLogger): Pro
     'Connecting to MongoDB'
   );
 
-  await mongoose.connect(config.MONGODB_URI, {
-    dbName: config.MONGODB_DB_NAME,
-    maxPoolSize: config.MONGODB_MAX_POOL_SIZE,
-    serverSelectionTimeoutMS: config.MONGODB_SERVER_SELECTION_TIMEOUT_MS,
-  });
+  connectPromise = mongoose
+    .connect(config.MONGODB_URI, {
+      dbName: config.MONGODB_DB_NAME,
+      maxPoolSize: config.MONGODB_MAX_POOL_SIZE,
+      serverSelectionTimeoutMS: config.MONGODB_SERVER_SELECTION_TIMEOUT_MS,
+    })
+    .then(() => undefined)
+    .finally(() => {
+      connectPromise = null;
+    });
+
+  await connectPromise;
 }
 
 export async function disconnectDatabase(logger?: AppLogger): Promise<void> {
+  connectPromise = null;
   if (mongoose.connection.readyState === 0) {
     return;
   }
