@@ -34,7 +34,7 @@ export class AuthController {
 
     res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite: this.config.COOKIE_SAME_SITE,
       secure: isSecure,
       path: `${this.config.API_PREFIX}/auth`,
       maxAge: this.config.REFRESH_TOKEN_EXPIRES_IN_DAYS * 24 * 60 * 60 * 1000,
@@ -46,7 +46,7 @@ export class AuthController {
 
     res.clearCookie(REFRESH_COOKIE_NAME, {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite: this.config.COOKIE_SAME_SITE,
       secure: isSecure,
       path: `${this.config.API_PREFIX}/auth`,
     });

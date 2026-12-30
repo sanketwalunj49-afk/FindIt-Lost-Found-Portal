@@ -64,6 +64,7 @@ const envSchema = z
       .enum(['true', 'false'])
       .optional()
       .transform((val) => (val === undefined ? undefined : val === 'true')),
+    COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
 
     // Email delivery settings
     EMAIL_TRANSPORT: z.enum(EMAIL_TRANSPORTS).default('dev'),
@@ -90,6 +91,15 @@ const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ['SMTP_HOST'],
         message: 'SMTP_HOST and SMTP_PORT are required when EMAIL_TRANSPORT=smtp',
+      });
+    }
+
+    const effectiveCookieSecure = data.COOKIE_SECURE ?? data.NODE_ENV === 'production';
+    if (data.COOKIE_SAME_SITE === 'none' && !effectiveCookieSecure) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['COOKIE_SECURE'],
+        message: 'COOKIE_SECURE must be true when COOKIE_SAME_SITE=none',
       });
     }
   });
