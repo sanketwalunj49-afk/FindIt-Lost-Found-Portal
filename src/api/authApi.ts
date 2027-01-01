@@ -35,6 +35,7 @@ export const authApi = {
   async register(payload: {
     fullName: string;
     email: string;
+    phoneNumber?: string;
     password: string;
     confirmPassword?: string;
     communityId?: string;

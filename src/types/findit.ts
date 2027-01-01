@@ -166,6 +166,7 @@ export interface User {
   trustScore?: number;
   initials: string;
   titleOrUnit: string;
+  phoneNumber?: string | null;
   avatarUrl?: string | null;
   notificationPrefs: NotificationPreferences;
   blockedUserIds: string[];

@@ -25,6 +25,19 @@ export const registerSchema = z
       .min(2, 'Full name must be at least 2 characters')
       .max(50, 'Full name cannot exceed 50 characters'),
     email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
+    phoneNumber: z
+      .string()
+      .trim()
+      .optional()
+      .transform((val) => (val && val.length > 0 ? val : undefined))
+      .refine(
+        (val) => {
+          if (!val) return true;
+          const digits = val.replace(/\D/g, '');
+          return digits.length >= 10 && digits.length <= 15 && /^[+\d\s\-()]+$/.test(val);
+        },
+        { message: 'Please enter a valid phone number (10–15 digits)' }
+      ),
     password: passwordSchema,
     confirmPassword: z.string().optional(),
     communityId: z.string().trim().min(1).optional(),

@@ -139,6 +139,7 @@ interface FindItContextValue {
   registerVisitor: (payload: {
     fullName: string;
     email: string;
+    phoneNumber?: string;
     password: string;
     confirmPassword?: string;
     communityId?: string;
@@ -724,6 +725,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const registerVisitor: FindItContextValue['registerVisitor'] = async ({
     fullName,
     email,
+    phoneNumber,
     password,
     confirmPassword,
     communityId,
@@ -734,6 +736,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const res = await authApi.register({
         fullName,
         email,
+        phoneNumber,
         password,
         confirmPassword,
         communityId,

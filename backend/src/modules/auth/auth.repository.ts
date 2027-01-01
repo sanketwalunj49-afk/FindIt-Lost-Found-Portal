@@ -36,6 +36,7 @@ export interface UserDTO {
   trustScore?: number;
   initials: string;
   titleOrUnit: string;
+  phoneNumber?: string | null;
   avatarUrl: string | null;
   notificationPrefs: NotificationPreferences;
   blockedUserIds: string[];
@@ -62,7 +63,8 @@ export function toMembershipDTO(doc: MembershipDocument): MembershipDTO {
 export function toUserDTO(
   user: UserDocument,
   memberships: MembershipDocument[],
-  effectiveRole?: UserRole
+  effectiveRole?: UserRole,
+  includeOwnPhone = false
 ): UserDTO {
   const activeCommunityIds = memberships
     .filter((m) => m.status === 'active')
@@ -121,6 +123,10 @@ export function toUserDTO(
     dto.trustScore = user.trustScore;
   }
 
+  if (includeOwnPhone) {
+    dto.phoneNumber = user.phoneNumber ?? null;
+  }
+
   return dto;
 }
 
@@ -131,7 +137,7 @@ export class AuthRepository {
   ): Promise<UserDocument | null> {
     const query = UserModel.findOne({ email: email.trim().toLowerCase() });
     if (includePassword) {
-      query.select('+passwordHash');
+      query.select('+passwordHash +phoneNumber');
     }
     return query;
   }
@@ -145,7 +151,7 @@ export class AuthRepository {
 
   public async findUserById(userId: string): Promise<UserDocument | null> {
     if (!Types.ObjectId.isValid(userId)) return null;
-    return UserModel.findById(userId);
+    return UserModel.findById(userId).select('+phoneNumber');
   }
 
   public async findUserMemberships(userId: string | Types.ObjectId): Promise<MembershipDocument[]> {

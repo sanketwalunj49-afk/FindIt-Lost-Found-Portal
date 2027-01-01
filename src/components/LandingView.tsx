@@ -47,6 +47,7 @@ export const LandingView: React.FC = () => {
   const [selectedCommunityId, setSelectedCommunityId] = useState<string>('');
   const publicCommunity = communities.find((c) => c.type === 'public');
   const [fullName, setFullName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState(() => {
     try {
       return localStorage.getItem(REMEMBER_EMAIL_KEY) || '';
@@ -107,6 +108,8 @@ export const LandingView: React.FC = () => {
           });
           if (res.matchedCommunity) {
             setSelectedCommunityId(res.matchedCommunity.id);
+          } else if (res.publicAlternatives.length > 0) {
+            setSelectedCommunityId(res.publicAlternatives[0].id);
           }
         }
       } catch {
@@ -119,8 +122,10 @@ export const LandingView: React.FC = () => {
     };
   }, [email, authMode]);
 
-  const effectiveCommunityId = selectedCommunityId || communities[0]?.id || '';
-  const selectedComm = communities.find((c) => c.id === effectiveCommunityId) || communities[0];
+  const effectiveCommunityId =
+    selectedCommunityId || publicCommunity?.id || communities[0]?.id || '';
+  const selectedComm =
+    communities.find((c) => c.id === effectiveCommunityId) || publicCommunity || communities[0];
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,6 +138,15 @@ export const LandingView: React.FC = () => {
     }
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       errs.email = 'Please enter a valid email address.';
+    }
+    const phoneDigits = phoneNumber.replace(/\D/g, '');
+    if (
+      !phoneNumber.trim() ||
+      phoneDigits.length < 10 ||
+      phoneDigits.length > 15 ||
+      !/^[+\d\s\-()]+$/.test(phoneNumber.trim())
+    ) {
+      errs.phoneNumber = 'Please enter a valid phone number (10–15 digits).';
     }
     if (
       password.length < 8 ||
@@ -157,6 +171,7 @@ export const LandingView: React.FC = () => {
     const res = await registerVisitor({
       fullName,
       email,
+      phoneNumber: phoneNumber.trim(),
       password,
       confirmPassword,
       communityId: effectiveCommunityId || undefined,
@@ -749,7 +764,7 @@ export const LandingView: React.FC = () => {
 
                   <div>
                     <label htmlFor="landing-reg-email" className="block text-xs font-semibold text-on-surface mb-1.5">
-                      Institution Email
+                      Gmail / Email Address
                     </label>
                     <input
                       id="landing-reg-email"
@@ -758,11 +773,7 @@ export const LandingView: React.FC = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       aria-invalid={Boolean(fieldErrors.email)}
-                      placeholder={
-                        selectedComm?.allowedDomains[0]
-                          ? `name@${selectedComm.allowedDomains[0]}`
-                          : 'you@example.com'
-                      }
+                      placeholder="yourname@gmail.com"
                       className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
                     />
                     {fieldErrors.email && (
@@ -793,6 +804,30 @@ export const LandingView: React.FC = () => {
                           </button>
                         </div>
                       )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="landing-reg-phone" className="block text-xs font-semibold text-on-surface mb-1.5">
+                      Phone Number
+                    </label>
+                    <input
+                      id="landing-reg-phone"
+                      type="tel"
+                      autoComplete="tel"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.phoneNumber)}
+                      placeholder="e.g., +91 98765 43210"
+                      className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
+                    />
+                    <p className="text-[11px] text-on-surface-variant mt-1">
+                      Private — never displayed publicly to other members.
+                    </p>
+                    {fieldErrors.phoneNumber && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.phoneNumber}
+                      </p>
+                    )}
                   </div>
 
                   <div>

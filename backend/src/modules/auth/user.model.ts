@@ -29,6 +29,7 @@ export interface UserAttrs {
   trustScore: number;
   initials: string;
   titleOrUnit: string;
+  phoneNumber?: string | null;
   avatarDataUrl: string | null;
   notificationPrefs: NotificationPreferences;
   blockedUserIds: Types.ObjectId[];
@@ -128,6 +129,13 @@ const userSchema = new Schema<UserAttrs>(
       default: 'Community Member',
       trim: true,
       maxlength: 100,
+    },
+    phoneNumber: {
+      type: String,
+      default: null,
+      trim: true,
+      maxlength: 20,
+      select: false,
     },
     avatarDataUrl: {
       type: String,

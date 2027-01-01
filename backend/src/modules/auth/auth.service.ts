@@ -199,7 +199,7 @@ export class AuthService {
       user.role === 'super_admin' ? 'super_admin' : (activeMembership?.role ?? user.role);
 
     return {
-      userDto: toUserDTO(user, membershipDocs, effectiveRole),
+      userDto: toUserDTO(user, membershipDocs, effectiveRole, true),
       activeCommunity,
       accessibleCommunities,
       memberships: membershipDocs.map(toMembershipDTO),
@@ -297,6 +297,7 @@ export class AuthService {
       trustScore: 80,
       initials: this.computeInitials(input.fullName),
       titleOrUnit: `${community.shortName} Member`,
+      phoneNumber: input.phoneNumber ?? null,
       consentVersion: input.consentVersion,
       consentTimestamp: now,
       emailVerifiedAt: autoActivatePublic ? now : null,

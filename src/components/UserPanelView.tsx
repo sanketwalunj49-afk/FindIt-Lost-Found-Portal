@@ -114,7 +114,13 @@ export const UserPanelView: React.FC = () => {
             </div>
             <p className="text-xs sm:text-sm text-white/85 truncate font-mono">
               {currentUser.email}
+              {currentUser.phoneNumber ? ` · ${currentUser.phoneNumber}` : ''}
             </p>
+            {currentUser.phoneNumber && (
+              <p className="text-[11px] text-white/60">
+                Phone number is private and never shown to other members.
+              </p>
+            )}
             <p className="text-xs sm:text-sm text-white/75 truncate">
               {currentUser.titleOrUnit} · Community: {activeCommunity.name}
             </p>

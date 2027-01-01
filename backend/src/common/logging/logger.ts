@@ -48,6 +48,8 @@ const REDACTED_PATHS = [
   '*.privateIdentifyingDetail',
   '*.answerToQuestion',
   '*.uniqueIdentifierDesc',
+  'phoneNumber',
+  '*.phoneNumber',
 ];
 
 export interface CreateLoggerOptions {

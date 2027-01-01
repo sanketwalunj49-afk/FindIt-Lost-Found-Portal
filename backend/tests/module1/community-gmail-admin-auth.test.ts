@@ -47,6 +47,7 @@ describe('Community Gmail Registration, Separate Admin Login & Forced Password C
     const reg = await request(harness.app).post('/api/v1/auth/register').send({
       fullName: 'Rohan Kulkarni',
       email: 'rohan.test@gmail.com',
+      phoneNumber: '+91 98765 43210',
       password: 'MemberPassword1',
       confirmPassword: 'MemberPassword1',
       communityId: city!._id.toString(),
@@ -56,10 +57,21 @@ describe('Community Gmail Registration, Separate Admin Login & Forced Password C
     expect(reg.body.data.autoActivated).toBe(true);
     expect(reg.body.data.user.role).toBe('member');
     expect(reg.body.data.user.email).toBe('rohan.test@gmail.com');
+    expect(reg.body.data.user.phoneNumber).toBe('+91 98765 43210');
 
-    // Stored hash is bcrypt ($2a$/$2b$)
-    const stored = await UserModel.findOne({ email: 'rohan.test@gmail.com' }).select('+passwordHash');
+    // Stored hash is bcrypt ($2a$/$2b$) and phone persists in DB
+    const stored = await UserModel.findOne({ email: 'rohan.test@gmail.com' }).select(
+      '+passwordHash +phoneNumber'
+    );
     expect(stored!.passwordHash).toMatch(/^\$2[aby]\$\d{2}\$/);
+    expect(stored!.phoneNumber).toBe('+91 98765 43210');
+
+    // Public profile endpoint NEVER leaks phoneNumber to other users
+    const publicProfile = await request(harness.app)
+      .get(`/api/v1/users/${reg.body.data.user.id}/public`)
+      .set('Authorization', `Bearer ${reg.body.data.accessToken}`);
+    expect(publicProfile.status).toBe(200);
+    expect(publicProfile.body.data.profile.phoneNumber).toBeUndefined();
 
     // Duplicate Gmail rejected
     const dup = await request(harness.app).post('/api/v1/auth/register').send({

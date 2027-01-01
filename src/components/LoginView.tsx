@@ -115,6 +115,7 @@ export const LoginView: React.FC = () => {
   // Registration state
   const [fullName, setFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
+  const [regPhoneNumber, setRegPhoneNumber] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [communityId, setCommunityId] = useState('');
@@ -136,10 +137,15 @@ export const LoginView: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [resetStage, setResetStage] = useState<'request' | 'confirm'>('request');
 
-  const effectiveCommunityId = communityId || communities[0]?.id || '';
+  const publicCommunity = useMemo(
+    () => communities.find((c) => c.type === 'public'),
+    [communities]
+  );
+  const effectiveCommunityId = communityId || publicCommunity?.id || communities[0]?.id || '';
   const selectedCommunity = useMemo(
-    () => communities.find((c) => c.id === effectiveCommunityId) || communities[0],
-    [communities, effectiveCommunityId]
+    () =>
+      communities.find((c) => c.id === effectiveCommunityId) || publicCommunity || communities[0],
+    [communities, effectiveCommunityId, publicCommunity]
   );
 
   // Handle email deep links: #/verify-email?token=... and #/reset-password?token=...
@@ -190,6 +196,8 @@ export const LoginView: React.FC = () => {
           });
           if (res.matchedCommunity) {
             setCommunityId(res.matchedCommunity.id);
+          } else if (res.publicAlternatives.length > 0) {
+            setCommunityId(res.publicAlternatives[0].id);
           }
         }
       } catch {
@@ -281,6 +289,15 @@ export const LoginView: React.FC = () => {
     if (!regEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail.trim())) {
       errors.email = 'Please enter a valid community email address.';
     }
+    const phoneDigits = regPhoneNumber.replace(/\D/g, '');
+    if (
+      !regPhoneNumber.trim() ||
+      phoneDigits.length < 10 ||
+      phoneDigits.length > 15 ||
+      !/^[+\d\s\-()]+$/.test(regPhoneNumber.trim())
+    ) {
+      errors.phoneNumber = 'Please enter a valid phone number (10–15 digits).';
+    }
     const pwCheck = evaluatePassword(regPassword);
     if (!pwCheck.length || !pwCheck.upper || !pwCheck.lower || !pwCheck.number) {
       errors.password =
@@ -301,6 +318,7 @@ export const LoginView: React.FC = () => {
     const res = await registerVisitor({
       fullName,
       email: regEmail,
+      phoneNumber: regPhoneNumber.trim(),
       password: regPassword,
       confirmPassword: regConfirmPassword,
       communityId: effectiveCommunityId || undefined,
@@ -961,7 +979,7 @@ export const LoginView: React.FC = () => {
 
                 <div>
                   <label htmlFor="reg-email" className="block text-xs font-semibold text-on-surface mb-1">
-                    Community Email
+                    Gmail / Email Address
                   </label>
                   <input
                     id="reg-email"
@@ -970,11 +988,7 @@ export const LoginView: React.FC = () => {
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
                     aria-invalid={Boolean(fieldErrors.email)}
-                    placeholder={
-                      selectedCommunity?.allowedDomains[0]
-                        ? `name@${selectedCommunity.allowedDomains[0]}`
-                        : 'name@example.com'
-                    }
+                    placeholder="yourname@gmail.com"
                     className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg"
                   />
                   {fieldErrors.email && (
@@ -1008,6 +1022,30 @@ export const LoginView: React.FC = () => {
                       Accepted domains: {selectedCommunity.allowedDomains.map((d) => `@${d}`).join(', ')}
                     </p>
                   ) : null}
+                </div>
+
+                <div>
+                  <label htmlFor="reg-phone" className="block text-xs font-semibold text-on-surface mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    id="reg-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    value={regPhoneNumber}
+                    onChange={(e) => setRegPhoneNumber(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.phoneNumber)}
+                    placeholder="e.g., +91 98765 43210"
+                    className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg"
+                  />
+                  <p className="text-[11px] text-on-surface-variant mt-1">
+                    Private — never displayed publicly to other members.
+                  </p>
+                  {fieldErrors.phoneNumber && (
+                    <p role="alert" className="text-xs text-crimson mt-1">
+                      {fieldErrors.phoneNumber}
+                    </p>
+                  )}
                 </div>
 
                 <div>
