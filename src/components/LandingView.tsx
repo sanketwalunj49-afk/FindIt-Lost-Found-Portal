@@ -589,7 +589,9 @@ export const LandingView: React.FC = () => {
                         <option value="">
                           {communitiesLoading
                             ? 'Loading communities...'
-                            : 'Backend offline — click Retry above'}
+                            : backendError
+                              ? 'Backend offline — click Retry above'
+                              : 'No active communities available yet'}
                         </option>
                       ) : (
                         communities.map((c) => (

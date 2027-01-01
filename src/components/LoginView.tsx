@@ -918,7 +918,9 @@ export const LoginView: React.FC = () => {
                           <option value="">
                             {communitiesLoading
                               ? 'Loading communities...'
-                              : 'Backend offline — click Retry'}
+                              : backendError
+                                ? 'Backend offline — click Retry'
+                                : 'No active communities available yet'}
                           </option>
                         ) : (
                           communities.map((c) => (
