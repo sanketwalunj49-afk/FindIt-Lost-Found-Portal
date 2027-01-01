@@ -45,6 +45,7 @@ export interface UserDTO {
   deletionRequestedAt?: string | null;
   deletionScheduledFor?: string | null;
   deletionReason?: string | null;
+  mustChangePassword?: boolean;
 }
 
 export function toMembershipDTO(doc: MembershipDocument): MembershipDTO {
@@ -113,6 +114,7 @@ export function toUserDTO(
       ? user.deletionScheduledFor.toISOString()
       : null,
     deletionReason: user.deletionReason ?? null,
+    mustChangePassword: Boolean(user.mustChangePassword),
   };
 
   if (isAdminRole) {

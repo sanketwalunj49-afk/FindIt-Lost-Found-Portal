@@ -15,6 +15,8 @@ export function createAuthRouter(
   router.post('/verify-email', authRateLimiter.middleware, controller.verifyEmail);
   router.post('/resend-verification', authRateLimiter.middleware, controller.resendVerification);
   router.post('/login', authRateLimiter.middleware, controller.login);
+  router.post('/admin/login', authRateLimiter.middleware, controller.adminLogin);
+  router.post('/change-password', authMiddleware.authenticate, controller.changePassword);
   router.post('/forgot-password', authRateLimiter.middleware, controller.forgotPassword);
   router.post('/reset-password', authRateLimiter.middleware, controller.resetPassword);
 

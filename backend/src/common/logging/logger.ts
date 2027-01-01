@@ -7,8 +7,11 @@ export type AppLogger = Logger;
  */
 const REDACTED_PATHS = [
   'password',
+  'currentPassword',
+  'confirmPassword',
   'newPassword',
   'passwordHash',
+  'INITIAL_ADMIN_PASSWORD',
   'token',
   'accessToken',
   'refreshToken',
@@ -27,8 +30,11 @@ const REDACTED_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
   '*.password',
+  '*.currentPassword',
+  '*.confirmPassword',
   '*.newPassword',
   '*.passwordHash',
+  '*.INITIAL_ADMIN_PASSWORD',
   '*.token',
   '*.accessToken',
   '*.refreshToken',

@@ -66,6 +66,18 @@ const envSchema = z
       .transform((val) => (val === undefined ? undefined : val === 'true')),
     COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
 
+    // Optional initial admin bootstrap (password MUST be supplied via environment variable, never hardcoded)
+    INITIAL_ADMIN_EMAIL: z
+      .string()
+      .trim()
+      .email('INITIAL_ADMIN_EMAIL must be a valid email address')
+      .toLowerCase()
+      .default('sanket123@gmail.com'),
+    INITIAL_ADMIN_PASSWORD: z
+      .string()
+      .optional()
+      .transform((val) => (val && val.trim().length > 0 ? val : undefined)),
+
     // Email delivery settings
     EMAIL_TRANSPORT: z.enum(EMAIL_TRANSPORTS).default('dev'),
     EMAIL_FROM: z.string().trim().min(3).default('FindIt Portal <no-reply@findit.local>'),

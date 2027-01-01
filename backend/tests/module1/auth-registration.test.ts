@@ -35,7 +35,7 @@ describe('Module 1: Password Policy, Registration & Email Verification', () => {
     expect(validatePasswordPolicy('ValidPass1').valid).toBe(true);
 
     const hashed = await hashPassword('ValidPass1');
-    expect(hashed.startsWith('scrypt$')).toBe(true);
+    expect(hashed).toMatch(/^\$2[aby]\$\d{2}\$/);
     expect(await verifyPassword('ValidPass1', hashed)).toBe(true);
     expect(await verifyPassword('WrongPass1', hashed)).toBe(false);
   });

@@ -1,10 +1,10 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import { scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import bcrypt from 'bcryptjs';
 
 const scrypt = promisify(scryptCallback);
 
-const SALT_BYTES = 16;
-const KEY_LENGTH = 64;
+const BCRYPT_SALT_ROUNDS = 12;
 
 export interface PasswordValidationResult {
   valid: boolean;
@@ -37,18 +37,20 @@ export function validatePasswordPolicy(password: string): PasswordValidationResu
 }
 
 /**
- * Hashes a password with a per-user random salt using Node.js scrypt.
+ * Hashes a password with bcrypt (per-user random salt, cost factor 12).
  */
 export async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(SALT_BYTES).toString('hex');
-  const derivedKey = (await scrypt(password, salt, KEY_LENGTH)) as Buffer;
-  return `scrypt$${salt}$${derivedKey.toString('hex')}`;
+  return bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
 }
 
 /**
- * Compares a plaintext password against a stored scrypt hash in constant time.
+ * Compares a plaintext password against a stored bcrypt hash (or legacy scrypt hash) in constant time.
  */
 export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
+  if (/^\$2[aby]\$\d{2}\$/.test(storedHash)) {
+    return bcrypt.compare(password, storedHash);
+  }
+
   const parts = storedHash.split('$');
   if (parts.length !== 3 || parts[0] !== 'scrypt') {
     return false;

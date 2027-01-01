@@ -35,6 +35,7 @@ import {
   type UserDTO,
 } from './auth.repository.js';
 import type {
+  changePasswordSchema,
   joinCommunitySchema,
   loginSchema,
   registerSchema,
@@ -50,6 +51,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type JoinCommunityInput = z.infer<typeof joinCommunitySchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
 export interface ClientMetadata {
   ipAddress: string;
@@ -67,11 +69,19 @@ export interface AuthSessionResponse {
 }
 
 export interface RegisterResult {
-  pendingVerificationEmail: string;
+  pendingVerificationEmail?: string;
   community: CommunityDTO;
-  verificationExpiresAt: string;
+  verificationExpiresAt?: string;
   emailQueued?: boolean;
   devVerificationToken?: string;
+  autoActivated?: boolean;
+  accessToken?: string;
+  expiresInSeconds?: number;
+  refreshToken?: string;
+  user?: UserDTO;
+  activeCommunity?: CommunityDTO;
+  accessibleCommunities?: CommunityDTO[];
+  memberships?: MembershipDTO[];
 }
 
 const DUMMY_PASSWORD_HASH =
@@ -273,6 +283,8 @@ export class AuthService {
     const community = await this.resolveTargetCommunity(email, input.communityId);
     const passwordHash = await hashPassword(input.password);
     const now = new Date();
+    const autoActivatePublic =
+      community.type === 'public' && this.config.EMAIL_TRANSPORT !== 'smtp';
 
     const user = await UserModel.create({
       displayName: input.fullName.trim(),
@@ -281,22 +293,47 @@ export class AuthService {
       passwordHash,
       role: 'member',
       activeCommunityId: community._id,
-      status: 'pending',
+      status: autoActivatePublic ? 'active' : 'pending',
       trustScore: 80,
       initials: this.computeInitials(input.fullName),
       titleOrUnit: `${community.shortName} Member`,
       consentVersion: input.consentVersion,
       consentTimestamp: now,
+      emailVerifiedAt: autoActivatePublic ? now : null,
     });
 
     await MembershipModel.create({
       userId: user._id,
       communityId: community._id,
       role: 'member',
-      status: 'pending',
+      status: autoActivatePublic ? 'active' : 'pending',
       verifiedEmail: email,
-      joinedAt: null,
+      joinedAt: autoActivatePublic ? now : null,
     });
+
+    if (autoActivatePublic) {
+      await this.communityRepo.incrementMemberCount(community._id, 1);
+
+      await this.auditRepo.record({
+        communityId: community._id,
+        actorId: user._id,
+        actorName: user.displayName,
+        actorRole: 'member',
+        action: 'MEMBER_REGISTERED',
+        targetEntity: 'User',
+        targetId: user._id.toString(),
+        details: `Public community member registered and activated with privacy consent ${input.consentVersion}.`,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+      });
+
+      const session = await this.issueSession(user, meta, community._id);
+      return {
+        community: session.activeCommunity,
+        autoActivated: true,
+        ...session,
+      };
+    }
 
     const rawToken = generateOpaqueToken(32);
     const expiresAt = new Date(
@@ -701,6 +738,74 @@ export class AuthService {
     });
 
     return sessionResponse;
+  }
+
+  public async adminLogin(input: LoginInput, meta: ClientMetadata): Promise<AuthSessionResponse> {
+    const sessionResponse = await this.login(input, meta);
+
+    if (sessionResponse.user.role !== 'admin' && sessionResponse.user.role !== 'super_admin') {
+      const claims = verifyAccessToken(sessionResponse.accessToken, this.config);
+      await SessionModel.updateOne(
+        { _id: new Types.ObjectId(claims.sid), revokedAt: null },
+        { $set: { revokedAt: new Date(), revokedReason: 'non_admin_portal_access_denied' } }
+      );
+      throw new ForbiddenError(
+        'Access denied. Only authorized administrator accounts can sign in through the Admin Portal.',
+        'ADMIN_ROLE_REQUIRED'
+      );
+    }
+
+    return sessionResponse;
+  }
+
+  public async changePassword(
+    actor: RequestContext,
+    input: ChangePasswordInput
+  ): Promise<{ user: UserDTO; mustChangePassword: boolean }> {
+    const user = await UserModel.findById(actor.userId).select('+passwordHash');
+    if (!user) {
+      throw new NotFoundError('Account not found');
+    }
+
+    const currentValid = await verifyPassword(input.currentPassword, user.passwordHash);
+    if (!currentValid) {
+      throw new UnauthorizedError('Current password is incorrect', 'INVALID_CURRENT_PASSWORD');
+    }
+
+    user.passwordHash = await hashPassword(input.newPassword);
+    user.mustChangePassword = false;
+    user.failedLoginAttempts = 0;
+    user.lockedUntil = null;
+    await user.save();
+
+    // Revoke other active sessions while preserving the caller's current session
+    await SessionModel.updateMany(
+      {
+        userId: user._id,
+        _id: { $ne: new Types.ObjectId(actor.sessionId) },
+        revokedAt: null,
+      },
+      { $set: { revokedAt: new Date(), revokedReason: 'password_changed' } }
+    );
+
+    await this.auditRepo.record({
+      communityId: actor.activeCommunityId,
+      actorId: user._id,
+      actorName: user.displayName,
+      actorRole: actor.role,
+      action: 'PASSWORD_CHANGED',
+      targetEntity: 'User',
+      targetId: user._id.toString(),
+      details: 'Password updated securely (other active sessions revoked).',
+      ipAddress: actor.ipAddress,
+      userAgent: actor.userAgent,
+    });
+
+    const memberships = await this.authRepo.findUserMemberships(user._id);
+    return {
+      user: toUserDTO(user, memberships, actor.role),
+      mustChangePassword: false,
+    };
   }
 
   public async refreshSession(

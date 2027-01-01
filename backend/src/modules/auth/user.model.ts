@@ -41,6 +41,7 @@ export interface UserAttrs {
   emailVerifiedAt: Date | null;
   failedLoginAttempts: number;
   lockedUntil: Date | null;
+  mustChangePassword: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -180,6 +181,10 @@ const userSchema = new Schema<UserAttrs>(
     lockedUntil: {
       type: Date,
       default: null,
+    },
+    mustChangePassword: {
+      type: Boolean,
+      default: false,
     },
   },
   {

@@ -11,10 +11,17 @@ export interface AuthSessionPayload {
 }
 
 export interface RegisterResponseData {
-  pendingVerificationEmail: string;
+  pendingVerificationEmail?: string;
   community: Community;
-  verificationExpiresAt: string;
+  verificationExpiresAt?: string;
   emailQueued?: boolean;
+  autoActivated?: boolean;
+  accessToken?: string;
+  expiresInSeconds?: number;
+  user?: User;
+  activeCommunity?: Community;
+  accessibleCommunities?: Community[];
+  memberships?: MembershipRecord[];
 }
 
 export interface MeResponseData {
@@ -29,15 +36,20 @@ export const authApi = {
     fullName: string;
     email: string;
     password: string;
+    confirmPassword?: string;
     communityId?: string;
     consentAccepted: boolean;
     honeypot?: string;
   }): Promise<ApiSuccessEnvelope<RegisterResponseData>> {
-    return apiRequest<RegisterResponseData>('/auth/register', {
+    const res = await apiRequest<RegisterResponseData>('/auth/register', {
       method: 'POST',
       body: payload,
       auth: false,
     });
+    if (res.data.autoActivated && res.data.accessToken) {
+      setAccessToken(res.data.accessToken);
+    }
+    return res;
   },
 
   async verifyEmail(token: string): Promise<ApiSuccessEnvelope<AuthSessionPayload & { purpose: string }>> {
@@ -76,6 +88,32 @@ export const authApi = {
     });
     setAccessToken(res.data.accessToken);
     return res;
+  },
+
+  async adminLogin(payload: {
+    email: string;
+    password: string;
+    honeypot?: string;
+  }): Promise<ApiSuccessEnvelope<AuthSessionPayload>> {
+    const res = await apiRequest<AuthSessionPayload>('/auth/admin/login', {
+      method: 'POST',
+      body: payload,
+      auth: false,
+    });
+    setAccessToken(res.data.accessToken);
+    return res;
+  },
+
+  async changePassword(payload: {
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+  }): Promise<ApiSuccessEnvelope<{ user: User; mustChangePassword: boolean }>> {
+    return apiRequest<{ user: User; mustChangePassword: boolean }>('/auth/change-password', {
+      method: 'POST',
+      body: payload,
+      auth: true,
+    });
   },
 
   async refresh(): Promise<ApiSuccessEnvelope<AuthSessionPayload>> {

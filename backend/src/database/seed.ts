@@ -271,6 +271,53 @@ export async function seedModuleOneData(seedPassword = DEFAULT_SEED_PASSWORD): P
     }
   }
 
+  // Optional env-configured initial admin bootstrap (password MUST come from env, NEVER hardcoded)
+  const initialAdminEmail = (process.env.INITIAL_ADMIN_EMAIL || 'sanket123@gmail.com')
+    .trim()
+    .toLowerCase();
+  const initialAdminPassword = process.env.INITIAL_ADMIN_PASSWORD?.trim();
+  const publicComm = communityMap.get('comm-city') ?? Array.from(communityMap.values())[0];
+
+  if (initialAdminPassword && publicComm) {
+    let adminUser = await UserModel.findOne({ email: initialAdminEmail });
+    if (!adminUser) {
+      const adminHash = await hashPassword(initialAdminPassword);
+      adminUser = await UserModel.create({
+        displayName: 'Portal Admin',
+        email: initialAdminEmail,
+        secondaryCommunityEmails: [],
+        passwordHash: adminHash,
+        role: 'admin',
+        activeCommunityId: publicComm._id,
+        status: 'active',
+        trustScore: 100,
+        initials: 'PA',
+        titleOrUnit: 'Community Administrator',
+        consentVersion: 'v1.2',
+        consentTimestamp: now,
+        emailVerifiedAt: now,
+        mustChangePassword: true,
+      });
+    }
+
+    for (const comm of communityMap.values()) {
+      await MembershipModel.updateOne(
+        { userId: adminUser._id, communityId: comm._id },
+        {
+          $setOnInsert: {
+            userId: adminUser._id,
+            communityId: comm._id,
+            role: 'admin',
+            status: 'active',
+            verifiedEmail: initialAdminEmail,
+            joinedAt: now,
+          },
+        },
+        { upsert: true }
+      );
+    }
+  }
+
   // Reconcile accurate memberCount from active memberships
   for (const comm of communityMap.values()) {
     const activeCount = await MembershipModel.countDocuments({

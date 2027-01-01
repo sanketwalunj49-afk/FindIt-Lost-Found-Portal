@@ -140,6 +140,7 @@ interface FindItContextValue {
     fullName: string;
     email: string;
     password: string;
+    confirmPassword?: string;
     communityId?: string;
     consentAccepted: boolean;
     honeypot?: string;
@@ -151,6 +152,7 @@ interface FindItContextValue {
     pendingVerificationEmail?: string;
     emailQueued?: boolean;
     devVerificationToken?: string;
+    autoActivated?: boolean;
   }>;
   completeEmailVerification: (
     token: string
@@ -174,6 +176,25 @@ interface FindItContextValue {
     error?: string;
     code?: string;
     fieldErrors?: Record<string, string>;
+  }>;
+  adminLoginVisitor: (
+    email: string,
+    password: string,
+    honeypot?: string
+  ) => Promise<{
+    ok: boolean;
+    error?: string;
+    code?: string;
+    fieldErrors?: Record<string, string>;
+  }>;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string
+  ) => Promise<{
+    ok: boolean;
+    error?: string;
+    code?: string;
   }>;
   forgotPassword: (email: string) => Promise<{
     ok: boolean;
@@ -704,6 +725,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     fullName,
     email,
     password,
+    confirmPassword,
     communityId,
     consentAccepted,
     honeypot,
@@ -713,10 +735,30 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         fullName,
         email,
         password,
+        confirmPassword,
         communityId,
         consentAccepted,
         honeypot,
       });
+      if (
+        res.data.autoActivated &&
+        res.data.user &&
+        res.data.activeCommunity &&
+        res.data.accessibleCommunities &&
+        res.data.memberships
+      ) {
+        setCurrentUser(res.data.user);
+        setActiveCommunityState(res.data.activeCommunity);
+        setAccessibleCommunities(res.data.accessibleCommunities);
+        setMemberships(res.data.memberships);
+        await loadCommunities();
+        setScreen(resolvePostAuthScreen(res.data.user));
+        showToast(`Welcome to FindIt, ${res.data.user.displayName}! Your account is active.`);
+        return {
+          ok: true,
+          autoActivated: true,
+        };
+      }
       return {
         ok: true,
         pendingVerificationEmail: res.data.pendingVerificationEmail,
@@ -809,6 +851,62 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         };
       }
       return { ok: false, error: 'Unable to sign in.' };
+    }
+  };
+
+  const adminLoginVisitor: FindItContextValue['adminLoginVisitor'] = async (
+    email,
+    password,
+    honeypot
+  ) => {
+    try {
+      const res = await authApi.adminLogin({ email, password, honeypot });
+      setCurrentUser(res.data.user);
+      setActiveCommunityState(res.data.activeCommunity);
+      setAccessibleCommunities(res.data.accessibleCommunities);
+      setMemberships(res.data.memberships);
+      setScreen('admin');
+      showToast(
+        res.data.user.mustChangePassword
+          ? 'Please change your initial password to continue.'
+          : `Admin session started for ${res.data.user.displayName}`
+      );
+      return { ok: true };
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        return {
+          ok: false,
+          error: err.message,
+          code: err.code,
+          fieldErrors: extractFieldErrors(err.details),
+        };
+      }
+      return { ok: false, error: 'Unable to sign in to Admin Portal.' };
+    }
+  };
+
+  const changePassword: FindItContextValue['changePassword'] = async (
+    currentPassword,
+    newPassword,
+    confirmPassword
+  ) => {
+    try {
+      const res = await authApi.changePassword({
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      });
+      setCurrentUser(res.data.user);
+      if (res.data.user.role === 'admin' || res.data.user.role === 'super_admin') {
+        setScreen('admin');
+      }
+      showToast('Password updated successfully.');
+      return { ok: true };
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        return { ok: false, error: err.message, code: err.code };
+      }
+      return { ok: false, error: 'Unable to change password.' };
     }
   };
 
@@ -2383,6 +2481,8 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     completeEmailVerification,
     resendVerificationEmail,
     loginVisitor,
+    adminLoginVisitor,
+    changePassword,
     forgotPassword,
     resetPassword,
     refreshAdminData,

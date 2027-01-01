@@ -17,23 +17,57 @@ const passwordSchema = z
     }
   });
 
-export const registerSchema = z.object({
-  fullName: z
-    .string()
-    .trim()
-    .min(2, 'Full name must be at least 2 characters')
-    .max(50, 'Full name cannot exceed 50 characters'),
-  email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
-  password: passwordSchema,
-  communityId: z.string().trim().min(1).optional(),
-  consentAccepted: z.literal(true, {
-    errorMap: () => ({
-      message: 'You must accept the Privacy Notice and Terms to register',
+export const registerSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, 'Full name must be at least 2 characters')
+      .max(50, 'Full name cannot exceed 50 characters'),
+    email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
+    password: passwordSchema,
+    confirmPassword: z.string().optional(),
+    communityId: z.string().trim().min(1).optional(),
+    consentAccepted: z.literal(true, {
+      errorMap: () => ({
+        message: 'You must accept the Privacy Notice and Terms to register',
+      }),
     }),
-  }),
-  consentVersion: z.string().trim().min(1).max(20).default('v1.2'),
-  honeypot: z.string().optional().default(''),
-});
+    consentVersion: z.string().trim().min(1).max(20).default('v1.2'),
+    honeypot: z.string().optional().default(''),
+  })
+  .superRefine((data, ctx) => {
+    if (data.confirmPassword !== undefined && data.confirmPassword !== data.password) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['confirmPassword'],
+        message: 'Passwords do not match',
+      });
+    }
+  });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required').max(128),
+    newPassword: passwordSchema,
+    confirmPassword: z.string().min(1, 'Please confirm your new password').max(128),
+  })
+  .superRefine((data, ctx) => {
+    if (data.newPassword !== data.confirmPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['confirmPassword'],
+        message: 'New passwords do not match',
+      });
+    }
+    if (data.newPassword === data.currentPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['newPassword'],
+        message: 'New password must be different from your current password',
+      });
+    }
+  });
 
 export const verifyEmailSchema = z.object({
   token: z.string().trim().min(10, 'Verification token is required'),

@@ -175,6 +175,7 @@ export interface User {
   deletionRequestedAt?: string | null;
   deletionScheduledFor?: string | null;
   deletionReason?: string | null;
+  mustChangePassword?: boolean;
 }
 
 export interface StatusHistoryEntry {

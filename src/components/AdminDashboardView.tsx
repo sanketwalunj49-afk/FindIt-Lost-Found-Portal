@@ -280,7 +280,13 @@ export const AdminDashboardView: React.FC = () => {
         </div>
       )}
 
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <section className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="bg-surface-lowest border border-outline-variant/60 rounded-xl p-4">
+          <p className="text-xs text-on-surface-variant">Total Registered Members</p>
+          <p className="text-2xl font-display font-bold text-navy tabular-nums mt-1">
+            {communityMembers.length || activeCommunity.memberCount}
+          </p>
+        </div>
         <div className="bg-surface-lowest border border-outline-variant/60 rounded-xl p-4">
           <p className="text-xs text-on-surface-variant">Open Community Items</p>
           <p className="text-2xl font-display font-bold text-navy tabular-nums mt-1">

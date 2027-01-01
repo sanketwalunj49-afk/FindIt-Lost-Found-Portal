@@ -39,6 +39,7 @@ export const LandingView: React.FC = () => {
     completeEmailVerification,
     resendVerificationEmail,
     loginVisitor,
+    adminLoginVisitor,
     setScreen,
   } = useFindIt();
 
@@ -61,6 +62,7 @@ export const LandingView: React.FC = () => {
     }
   });
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [devLoginEmail, setDevLoginEmail] = useState<string | null>(null);
@@ -140,6 +142,9 @@ export const LandingView: React.FC = () => {
     ) {
       errs.password = 'Password must be 8+ chars with uppercase, lowercase, and a number.';
     }
+    if (confirmPassword !== password) {
+      errs.confirmPassword = 'Passwords do not match.';
+    }
     if (!consentAccepted) {
       errs.consentAccepted = 'You must accept the Privacy Notice and Terms to register.';
     }
@@ -153,6 +158,7 @@ export const LandingView: React.FC = () => {
       fullName,
       email,
       password,
+      confirmPassword,
       communityId: effectiveCommunityId || undefined,
       consentAccepted,
       honeypot,
@@ -165,6 +171,10 @@ export const LandingView: React.FC = () => {
       if (res.code === 'EMAIL_PENDING_VERIFICATION' && res.pendingVerificationEmail) {
         setPendingEmail(res.pendingVerificationEmail);
       }
+      return;
+    }
+    if (res.autoActivated) {
+      setConfirmPassword('');
       return;
     }
     setPendingEmail(res.pendingVerificationEmail || email);
@@ -196,7 +206,10 @@ export const LandingView: React.FC = () => {
     }
 
     setSubmitting(true);
-    const res = await loginVisitor(email, password, honeypot);
+    const res =
+      authMode === 'admin'
+        ? await adminLoginVisitor(email, password, honeypot)
+        : await loginVisitor(email, password, honeypot);
     setSubmitting(false);
     if (!res.ok) {
       setFormError(res.error || 'Invalid credentials.');
@@ -827,6 +840,30 @@ export const LandingView: React.FC = () => {
                     {fieldErrors.password && (
                       <p role="alert" className="text-xs text-crimson mt-1">
                         {fieldErrors.password}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="landing-reg-confirm-password"
+                      className="block text-xs font-semibold text-on-surface mb-1.5"
+                    >
+                      Confirm Password
+                    </label>
+                    <input
+                      id="landing-reg-confirm-password"
+                      type={showRegPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                      placeholder="Re-enter your password"
+                      className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
+                    />
+                    {fieldErrors.confirmPassword && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.confirmPassword}
                       </p>
                     )}
                   </div>

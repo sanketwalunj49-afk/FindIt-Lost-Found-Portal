@@ -20,7 +20,7 @@ import { communitiesApi } from '../api/communitiesApi';
 import { useFindIt } from '../context/FindItContext';
 import type { Community } from '../types/findit';
 
-type AuthTab = 'login' | 'register' | 'forgot';
+type AuthTab = 'login' | 'admin' | 'register' | 'forgot';
 const REMEMBER_EMAIL_KEY = 'findit_remembered_email';
 
 const DEV_DEMO_ACCOUNTS = [
@@ -73,6 +73,7 @@ export const LoginView: React.FC = () => {
     pendingUrlAction,
     clearPendingUrlAction,
     loginVisitor,
+    adminLoginVisitor,
     registerVisitor,
     completeEmailVerification,
     resendVerificationEmail,
@@ -115,6 +116,7 @@ export const LoginView: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [communityId, setCommunityId] = useState('');
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [domainHint, setDomainHint] = useState<{
@@ -225,7 +227,10 @@ export const LoginView: React.FC = () => {
     }
 
     setSubmitting(true);
-    const res = await loginVisitor(email, password, honeypot);
+    const res =
+      tab === 'admin'
+        ? await adminLoginVisitor(email, password, honeypot)
+        : await loginVisitor(email, password, honeypot);
     setSubmitting(false);
 
     if (!res.ok) {
@@ -281,6 +286,9 @@ export const LoginView: React.FC = () => {
       errors.password =
         'Password must be at least 8 characters and include uppercase, lowercase, and a number.';
     }
+    if (regConfirmPassword !== regPassword) {
+      errors.confirmPassword = 'Passwords do not match.';
+    }
     if (!consentAccepted) {
       errors.consentAccepted = 'You must accept the Privacy Notice and Terms to register.';
     }
@@ -294,6 +302,7 @@ export const LoginView: React.FC = () => {
       fullName,
       email: regEmail,
       password: regPassword,
+      confirmPassword: regConfirmPassword,
       communityId: effectiveCommunityId || undefined,
       consentAccepted,
       honeypot,
@@ -307,6 +316,10 @@ export const LoginView: React.FC = () => {
       if (res.code === 'EMAIL_PENDING_VERIFICATION' && res.pendingVerificationEmail) {
         setPendingEmail(res.pendingVerificationEmail);
       }
+      return;
+    }
+    if (res.autoActivated) {
+      setRegConfirmPassword('');
       return;
     }
 
@@ -573,8 +586,8 @@ export const LoginView: React.FC = () => {
 
             {/* Auth Mode Switcher */}
             <div className="flex items-center justify-between gap-4 mb-6">
-              <div className="inline-flex p-1 bg-surface-low rounded-lg">
-                {(['login', 'register', 'forgot'] as AuthTab[]).map((t) => (
+              <div className="inline-flex flex-wrap p-1 bg-surface-low rounded-lg">
+                {(['login', 'admin', 'register', 'forgot'] as AuthTab[]).map((t) => (
                   <button
                     key={t}
                     type="button"
@@ -583,13 +596,21 @@ export const LoginView: React.FC = () => {
                       clearFeedback();
                       setPendingEmail(null);
                     }}
-                    className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                       tab === t && !pendingEmail
-                        ? 'bg-surface-lowest text-navy shadow-xs'
+                        ? t === 'admin'
+                          ? 'bg-navy text-white shadow-xs'
+                          : 'bg-surface-lowest text-navy shadow-xs'
                         : 'text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
-                    {t === 'login' ? 'Sign In' : t === 'register' ? 'Create Account' : 'Reset Password'}
+                    {t === 'login'
+                      ? 'Member Sign In'
+                      : t === 'admin'
+                        ? 'Admin Login'
+                        : t === 'register'
+                          ? 'Join Community'
+                          : 'Reset Password'}
                   </button>
                 ))}
               </div>
@@ -699,12 +720,16 @@ export const LoginView: React.FC = () => {
                   .
                 </p>
               </form>
-            ) : tab === 'login' ? (
+            ) : tab === 'login' || tab === 'admin' ? (
               <form onSubmit={handleLoginSubmit} noValidate className="space-y-5">
                 <div>
-                  <h2 className="text-xl font-display font-bold text-navy">Welcome back</h2>
+                  <h2 className="text-xl font-display font-bold text-navy">
+                    {tab === 'admin' ? 'Admin Portal Sign In' : 'Member Sign In'}
+                  </h2>
                   <p className="text-xs text-on-surface-variant mt-1">
-                    Enter your verified community email and password to sign in.
+                    {tab === 'admin'
+                      ? 'Authorized administrator accounts only. Members cannot access the Admin Dashboard.'
+                      : 'Enter your registered Gmail or campus email and password to sign in.'}
                   </p>
                 </div>
 
@@ -1013,6 +1038,30 @@ export const LoginView: React.FC = () => {
                   {fieldErrors.password && (
                     <p role="alert" className="text-xs text-crimson mt-1">
                       {fieldErrors.password}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="reg-confirm-password"
+                    className="block text-xs font-semibold text-on-surface mb-1"
+                  >
+                    Confirm Password
+                  </label>
+                  <input
+                    id="reg-confirm-password"
+                    type={showRegPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={regConfirmPassword}
+                    onChange={(e) => setRegConfirmPassword(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                    placeholder="Re-enter your password"
+                    className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg"
+                  />
+                  {fieldErrors.confirmPassword && (
+                    <p role="alert" className="text-xs text-crimson mt-1">
+                      {fieldErrors.confirmPassword}
                     </p>
                   )}
                 </div>

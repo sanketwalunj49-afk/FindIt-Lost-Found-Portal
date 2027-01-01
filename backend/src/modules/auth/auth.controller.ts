@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { sendSuccess } from '../../common/http/response.js';
 import type { EnvConfig } from '../../config/env.js';
 import {
+  changePasswordSchema,
   forgotPasswordSchema,
   joinCommunitySchema,
   loginSchema,
@@ -70,7 +71,11 @@ export class AuthController {
       const input = registerSchema.parse(req.body);
       const result = await this.authService.register(input, this.getClientMeta(req));
 
-      const { devVerificationToken, ...publicData } = result;
+      if (result.autoActivated && result.refreshToken) {
+        this.setRefreshCookie(res, result.refreshToken);
+      }
+
+      const { devVerificationToken, refreshToken: _rt, ...publicData } = result;
       sendSuccess(
         res,
         publicData,
@@ -124,6 +129,33 @@ export class AuthController {
 
       const { refreshToken: _rt, ...clientSession } = session;
       sendSuccess(res, clientSession);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  public adminLogin = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const input = loginSchema.parse(req.body);
+      const session = await this.authService.adminLogin(input, this.getClientMeta(req));
+      this.setRefreshCookie(res, session.refreshToken);
+
+      const { refreshToken: _rt, ...clientSession } = session;
+      sendSuccess(res, clientSession);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  public changePassword = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const input = changePasswordSchema.parse(req.body);
+      const result = await this.authService.changePassword(req.auth!, input);
+      sendSuccess(res, result);
     } catch (err) {
       next(err);
     }

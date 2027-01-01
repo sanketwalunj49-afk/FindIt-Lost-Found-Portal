@@ -6,6 +6,7 @@
 import React from 'react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { AppShell } from './components/AppShell';
+import { ForcePasswordChangeModal } from './components/ForcePasswordChangeModal';
 import { HomeFeedView } from './components/HomeFeedView';
 import { ItemDetailView } from './components/ItemDetailView';
 import { LandingView } from './components/LandingView';
@@ -36,6 +37,10 @@ const FindItRouter: React.FC = () => {
 
   if (!currentUser || screen === 'login') {
     return <LoginView />;
+  }
+
+  if (currentUser.mustChangePassword) {
+    return <ForcePasswordChangeModal />;
   }
 
   return (
