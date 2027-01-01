@@ -42,8 +42,9 @@ export const LandingView: React.FC = () => {
     setScreen,
   } = useFindIt();
 
-  const [authMode, setAuthMode] = useState<'register' | 'login'>('register');
+  const [authMode, setAuthMode] = useState<'member' | 'admin' | 'register'>('member');
   const [selectedCommunityId, setSelectedCommunityId] = useState<string>('');
+  const publicCommunity = communities.find((c) => c.type === 'public');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState(() => {
     try {
@@ -298,20 +299,50 @@ export const LandingView: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setAuthMode('login');
+                setAuthMode('member');
+                setFormError(null);
+                setPendingEmail(null);
                 document.getElementById('join-panel')?.scrollIntoView({ behavior: 'smooth' });
               }}
               className="hover:text-on-surface hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Sign In
+              Member Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('admin');
+                setFormError(null);
+                setPendingEmail(null);
+                document.getElementById('join-panel')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1 hover:text-cobalt hover:underline whitespace-nowrap shrink-0 cursor-pointer font-semibold text-navy"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-cobalt" />
+              <span>Admin Login</span>
             </button>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('admin');
+                setFormError(null);
+                setPendingEmail(null);
+                document.getElementById('join-panel')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="md:hidden inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-navy bg-surface-low border border-outline-variant/70 rounded-lg hover:border-cobalt transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-cobalt" />
+              <span>Admin</span>
+            </button>
             <button
               type="button"
               onClick={() => {
                 setAuthMode('register');
+                setFormError(null);
+                setPendingEmail(null);
                 document.getElementById('join-panel')?.scrollIntoView({ behavior: 'smooth' });
               }}
               className="px-4 py-2 text-sm font-semibold text-white bg-navy rounded-lg hover:bg-cobalt transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -400,7 +431,7 @@ export const LandingView: React.FC = () => {
                           </div>
                           <p className="text-xs text-on-surface-variant truncate">
                             {c.type === 'public'
-                              ? 'Open · Public'
+                              ? 'Open · @gmail.com allowed'
                               : c.allowedDomains.map((d) => `@${d}`).join(', ')}
                           </p>
                         </div>
@@ -459,9 +490,55 @@ export const LandingView: React.FC = () => {
                 </div>
               )}
 
-              <div className="flex items-center gap-1 p-1 bg-surface-low rounded-lg mb-6">
+              <div
+                role="tablist"
+                aria-label="Choose sign-in or registration mode"
+                className="grid grid-cols-3 gap-1 p-1 bg-surface-low rounded-xl mb-6"
+              >
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={authMode === 'member'}
+                  onClick={() => {
+                    setAuthMode('member');
+                    setFormError(null);
+                    setFormErrorCode(null);
+                    setFieldErrors({});
+                    setPendingEmail(null);
+                  }}
+                  className={`inline-flex flex-col sm:flex-row items-center justify-center gap-1 py-2 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    authMode === 'member'
+                      ? 'bg-surface-lowest text-navy shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>Member</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === 'admin'}
+                  onClick={() => {
+                    setAuthMode('admin');
+                    setFormError(null);
+                    setFormErrorCode(null);
+                    setFieldErrors({});
+                    setPendingEmail(null);
+                  }}
+                  className={`inline-flex flex-col sm:flex-row items-center justify-center gap-1 py-2 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    authMode === 'admin'
+                      ? 'bg-navy text-white shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>Admin</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === 'register'}
                   onClick={() => {
                     setAuthMode('register');
                     setFormError(null);
@@ -469,30 +546,14 @@ export const LandingView: React.FC = () => {
                     setFieldErrors({});
                     setPendingEmail(null);
                   }}
-                  className={`flex-1 py-2 px-3 text-sm font-semibold rounded-md transition-colors cursor-pointer ${
+                  className={`inline-flex flex-col sm:flex-row items-center justify-center gap-1 py-2 px-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                     authMode === 'register'
-                      ? 'bg-surface-lowest text-navy shadow-xs'
+                      ? 'bg-surface-lowest text-cobalt shadow-xs'
                       : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  Verify &amp; Join
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('login');
-                    setFormError(null);
-                    setFormErrorCode(null);
-                    setFieldErrors({});
-                    setPendingEmail(null);
-                  }}
-                  className={`flex-1 py-2 px-3 text-sm font-semibold rounded-md transition-colors cursor-pointer ${
-                    authMode === 'login'
-                      ? 'bg-surface-lowest text-navy shadow-xs'
-                      : 'text-on-surface-variant hover:text-on-surface'
-                  }`}
-                >
-                  Member Sign In
+                  <Building2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Join</span>
                 </button>
               </div>
 
@@ -574,6 +635,34 @@ export const LandingView: React.FC = () => {
                 </div>
               ) : authMode === 'register' ? (
                 <form onSubmit={handleRegister} noValidate className="space-y-4">
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-display font-bold text-navy">
+                      Join a Community
+                    </h2>
+                    <p className="text-xs text-on-surface-variant">
+                      Create a new account with your campus email or your own{' '}
+                      <span className="font-semibold text-navy">@gmail.com</span>.
+                    </p>
+                  </div>
+
+                  {publicCommunity && selectedComm?.id !== publicCommunity.id && (
+                    <div className="p-2.5 rounded-lg bg-cobalt-soft/50 border border-cobalt/20 flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-navy font-medium">
+                        Want to use your personal <strong>@gmail.com</strong>?
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedCommunityId(publicCommunity.id);
+                          setFormError(null);
+                        }}
+                        className="px-2.5 py-1 rounded-md bg-cobalt text-white font-semibold hover:opacity-90 cursor-pointer shrink-0"
+                      >
+                        Select {publicCommunity.shortName}
+                      </button>
+                    </div>
+                  )}
+
                   <div>
                     <label htmlFor="landing-community" className="block text-xs font-semibold text-on-surface mb-1.5">
                       Select Community
@@ -767,16 +856,26 @@ export const LandingView: React.FC = () => {
                     <div role="alert" className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-medium space-y-1.5">
                       <p>{formError}</p>
                       {formErrorCode === 'EMAIL_ALREADY_REGISTERED' && (
-                        <div className="flex gap-3">
+                        <div className="flex flex-wrap gap-3">
                           <button
                             type="button"
                             onClick={() => {
-                              setAuthMode('login');
+                              setAuthMode('member');
                               setFormError(null);
                             }}
                             className="underline font-semibold cursor-pointer"
                           >
-                            Sign In Instead
+                            Member Sign In
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAuthMode('admin');
+                              setFormError(null);
+                            }}
+                            className="underline font-semibold cursor-pointer"
+                          >
+                            Admin Login
                           </button>
                           <button
                             type="button"
@@ -795,14 +894,54 @@ export const LandingView: React.FC = () => {
                     disabled={submitting || communitiesLoading}
                     className="w-full py-2.5 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
                   >
-                    {submitting ? 'Creating Account...' : 'Create Verified Account'}
+                    {submitting ? 'Creating Account...' : 'Create Account & Join Community'}
                   </button>
+
+                  <p className="text-center text-xs text-on-surface-variant">
+                    Already registered?{' '}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('member');
+                        setFormError(null);
+                      }}
+                      className="font-semibold text-cobalt hover:underline cursor-pointer"
+                    >
+                      Member Sign In
+                    </button>
+                  </p>
                 </form>
               ) : (
                 <form onSubmit={handleLogin} noValidate className="space-y-4">
+                  {authMode === 'admin' ? (
+                    <div className="p-3 rounded-xl bg-navy text-white flex items-start gap-2.5">
+                      <ShieldCheck className="w-5 h-5 text-emerald-soft shrink-0 mt-0.5" />
+                      <div>
+                        <h2 className="text-sm font-display font-bold">
+                          Admin &amp; Super Admin Sign In
+                        </h2>
+                        <p className="text-[11px] text-white/75 mt-0.5">
+                          Opens the Moderation, Members, Community &amp; Audit Operations Console.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      <h2 className="text-lg font-display font-bold text-navy">
+                        Member Sign In
+                      </h2>
+                      <p className="text-xs text-on-surface-variant">
+                        Sign in with your own <span className="font-semibold text-navy">@gmail.com</span>{' '}
+                        (City Public) or campus email and password.
+                      </p>
+                    </div>
+                  )}
+
                   <div>
                     <label htmlFor="landing-login-email" className="block text-xs font-semibold text-on-surface mb-1.5">
-                      Verified Email
+                      {authMode === 'admin'
+                        ? 'Admin / Super Admin Email'
+                        : 'Email (Gmail or Campus Email)'}
                     </label>
                     <input
                       id="landing-login-email"
@@ -811,7 +950,11 @@ export const LandingView: React.FC = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       aria-invalid={Boolean(fieldErrors.email)}
-                      placeholder="you@university.edu"
+                      placeholder={
+                        authMode === 'admin'
+                          ? 'admin@university.edu'
+                          : 'you@gmail.com or you@university.edu'
+                      }
                       className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
                     />
                     {fieldErrors.email && (
@@ -883,10 +1026,43 @@ export const LandingView: React.FC = () => {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full py-2.5 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
+                    className={`w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer disabled:opacity-60 ${
+                      authMode === 'admin'
+                        ? 'bg-cobalt hover:bg-navy'
+                        : 'bg-navy hover:bg-cobalt'
+                    }`}
                   >
-                    {submitting && !devLoginEmail ? 'Signing In...' : 'Sign In'}
+                    {authMode === 'admin' ? (
+                      <ShieldCheck className="w-4 h-4" />
+                    ) : (
+                      <UserCheck className="w-4 h-4" />
+                    )}
+                    <span>
+                      {submitting && !devLoginEmail
+                        ? 'Signing In...'
+                        : authMode === 'admin'
+                          ? 'Sign In to Admin Panel'
+                          : 'Sign In as Member'}
+                    </span>
                   </button>
+
+                  {authMode === 'member' && (
+                    <div className="pt-2 border-t border-outline-variant/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-on-surface-variant">New member?</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (publicCommunity) setSelectedCommunityId(publicCommunity.id);
+                          setAuthMode('register');
+                          setFormError(null);
+                        }}
+                        className="font-semibold text-cobalt hover:underline cursor-pointer"
+                      >
+                        Join Community with Gmail →
+                      </button>
+                    </div>
+                  )}
+
                   {import.meta.env.DEV && (
                     <div className="pt-3 border-t border-outline-variant/40 space-y-2">
                       <p className="text-[11px] font-medium text-on-surface-variant">
