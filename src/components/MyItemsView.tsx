@@ -30,7 +30,8 @@ export const MyItemsView: React.FC = () => {
   const myLost = useMemo(
     () =>
       communityItems.filter(
-        (i) => i.reporterId === currentUser?.id && i.type === 'lost'
+        (i) =>
+          i.reporterId === currentUser?.id && i.type === 'lost' && i.status !== 'Removed'
       ),
     [communityItems, currentUser]
   );
@@ -38,7 +39,8 @@ export const MyItemsView: React.FC = () => {
   const myFound = useMemo(
     () =>
       communityItems.filter(
-        (i) => i.reporterId === currentUser?.id && i.type === 'found'
+        (i) =>
+          i.reporterId === currentUser?.id && i.type === 'found' && i.status !== 'Removed'
       ),
     [communityItems, currentUser]
   );

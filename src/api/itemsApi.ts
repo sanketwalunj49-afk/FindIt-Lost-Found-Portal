@@ -275,4 +275,45 @@ export const itemsApi = {
     );
     return res.data;
   },
+
+  async listReplies(itemId: string): Promise<ItemReplyDTO[]> {
+    const res = await apiRequest<{ replies: ItemReplyDTO[] }>(
+      `/items/${encodeURIComponent(itemId)}/replies`
+    );
+    return res.data.replies;
+  },
+
+  async addReply(
+    itemId: string,
+    message: string
+  ): Promise<{ reply: ItemReplyDTO; warning: string | null }> {
+    const res = await apiRequest<{ reply: ItemReplyDTO; warning: string | null }>(
+      `/items/${encodeURIComponent(itemId)}/replies`,
+      {
+        method: 'POST',
+        body: { message },
+      }
+    );
+    return res.data;
+  },
+
+  async deleteReply(itemId: string, replyId: string): Promise<{ deleted: boolean }> {
+    const res = await apiRequest<{ deleted: boolean }>(
+      `/items/${encodeURIComponent(itemId)}/replies/${encodeURIComponent(replyId)}`,
+      { method: 'DELETE' }
+    );
+    return res.data;
+  },
 };
+
+export interface ItemReplyDTO {
+  id: string;
+  communityId: string;
+  itemId: string;
+  authorId: string;
+  authorDisplayName: string;
+  authorIsOwner: boolean;
+  message: string;
+  flaggedPattern: 'phone' | 'link' | null;
+  createdAt: string;
+}

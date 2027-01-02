@@ -11,6 +11,7 @@ import { AllowedDomainModel, CommunityModel } from '../modules/communities/commu
 import { DismissedMatchModel, SavedSearchModel } from '../modules/discovery/discovery.model.js';
 import { DropOffPointModel } from '../modules/drop-off-points/drop-off-point.model.js';
 import { ItemMediaModel } from '../modules/items/item-media.model.js';
+import { ItemReplyModel } from '../modules/items/item-reply.model.js';
 import { ItemModel } from '../modules/items/item.model.js';
 import { ChatMessageModel, MessageThreadModel } from '../modules/messaging/messaging.model.js';
 import { ModerationCaseModel } from '../modules/moderation/moderation.model.js';
@@ -96,6 +97,13 @@ const migrations: DatabaseMigration[] = [
         NotificationModel.syncIndexes(),
         ModerationCaseModel.syncIndexes(),
       ]);
+    },
+  },
+  {
+    id: '005_item_replies_indexes',
+    description: 'Ensure indexes for item_replies collection',
+    up: async () => {
+      await ItemReplyModel.syncIndexes();
     },
   },
 ];

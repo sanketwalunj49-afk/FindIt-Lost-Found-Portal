@@ -42,7 +42,7 @@ export const UserPanelView: React.FC = () => {
   const myItems = useMemo(
     () =>
       communityItems
-        .filter((i) => i.reporterId === currentUser.id)
+        .filter((i) => i.reporterId === currentUser.id && i.status !== 'Removed')
         .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()),
     [communityItems, currentUser.id]
   );

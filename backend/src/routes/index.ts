@@ -20,6 +20,7 @@ import { DropOffPointRepository } from '../modules/drop-off-points/drop-off-poin
 import { createDropOffPointsRouter } from '../modules/drop-off-points/drop-off-point.routes.js';
 import { DropOffPointService } from '../modules/drop-off-points/drop-off-point.service.js';
 import { ItemController } from '../modules/items/item.controller.js';
+import { createItemRepliesRouter } from '../modules/items/item-reply.routes.js';
 import { ItemRepository } from '../modules/items/item.repository.js';
 import { createItemsRouter } from '../modules/items/item.routes.js';
 import { ItemService } from '../modules/items/item.service.js';
@@ -90,6 +91,7 @@ export function registerRoutes(
   apiRouter.use('/communities', createCommunityRouter(communityController, authMiddleware));
   apiRouter.use('/users', createUsersRouter(usersController, authMiddleware));
   apiRouter.use('/drop-off-points', createDropOffPointsRouter(dropOffController, authMiddleware));
+  apiRouter.use('/items', createItemRepliesRouter(notificationService, authMiddleware));
   apiRouter.use('/items', createItemsRouter(itemController, authMiddleware));
   apiRouter.use('/discovery', createDiscoveryRouter(itemRepo, authMiddleware, config.API_PREFIX));
   apiRouter.use(

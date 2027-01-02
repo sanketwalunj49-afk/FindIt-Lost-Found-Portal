@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -6,8 +6,12 @@ import {
   Flag,
   Lock,
   MessageSquare,
+  Send,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
+import { ApiClientError } from '../api/client';
+import { itemsApi, type ItemReplyDTO } from '../api/itemsApi';
 import { useFindIt } from '../context/FindItContext';
 import { ItemImage } from './ItemImage';
 
@@ -43,6 +47,73 @@ export const ItemDetailView: React.FC = () => {
   const [disputeOpen, setDisputeOpen] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
   const [decisionNote, setDecisionNote] = useState('');
+
+  // Report Replies state (available on both Lost and Found reports)
+  const [replies, setReplies] = useState<ItemReplyDTO[]>([]);
+  const [repliesLoading, setRepliesLoading] = useState(false);
+  const [replyText, setReplyText] = useState('');
+  const [replySending, setReplySending] = useState(false);
+  const [replyError, setReplyError] = useState<string | null>(null);
+  const [replyWarning, setReplyWarning] = useState<string | null>(null);
+
+  const isMongoItem = Boolean(item && /^[0-9a-f]{24}$/i.test(item.id));
+
+  const loadReplies = useCallback(async () => {
+    if (!item || !isMongoItem) {
+      setReplies([]);
+      return;
+    }
+    setRepliesLoading(true);
+    try {
+      const list = await itemsApi.listReplies(item.id);
+      setReplies(list);
+    } catch {
+      // Keep UI clean; error shown when posting
+    } finally {
+      setRepliesLoading(false);
+    }
+  }, [item?.id, isMongoItem]);
+
+  useEffect(() => {
+    void loadReplies();
+  }, [loadReplies]);
+
+  const handleReplySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!item) return;
+    setReplyError(null);
+    setReplyWarning(null);
+    const trimmed = replyText.trim();
+    if (trimmed.length < 2) {
+      setReplyError('Please enter at least 2 characters.');
+      return;
+    }
+    if (!isMongoItem) {
+      setReplyError('Replies are only available on saved community reports.');
+      return;
+    }
+    setReplySending(true);
+    try {
+      const res = await itemsApi.addReply(item.id, trimmed);
+      setReplies((prev) => [...prev, res.reply]);
+      setReplyText('');
+      setReplyWarning(res.warning);
+    } catch (err) {
+      setReplyError(err instanceof ApiClientError ? err.message : 'Could not post reply.');
+    } finally {
+      setReplySending(false);
+    }
+  };
+
+  const handleDeleteReply = async (replyId: string) => {
+    if (!item || !isMongoItem) return;
+    try {
+      await itemsApi.deleteReply(item.id, replyId);
+      setReplies((prev) => prev.filter((r) => r.id !== replyId));
+    } catch (err) {
+      setReplyError(err instanceof ApiClientError ? err.message : 'Could not delete reply.');
+    }
+  };
 
   if (!item || !currentUser) {
     return (
@@ -581,6 +652,107 @@ export const ItemDetailView: React.FC = () => {
               )}
             </div>
           )}
+          {/* Community Replies Card (for BOTH Lost & Found reports) */}
+          <div className="bg-surface-lowest border border-outline-variant/60 rounded-xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-cobalt" />
+                <h2 className="text-base font-display font-bold text-navy">
+                  Replies to This Report ({replies.length})
+                </h2>
+              </div>
+              <span className="text-[11px] font-mono text-on-surface-variant">
+                Display names only
+              </span>
+            </div>
+
+            <p className="text-xs text-on-surface-variant">
+              {item.type === 'lost'
+                ? 'Saw or found this item? Reply below to notify the owner immediately.'
+                : 'Have a question or helpful tip about this report? Reply below.'}
+            </p>
+
+            <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+              {repliesLoading ? (
+                <p className="text-xs text-on-surface-variant">Loading replies...</p>
+              ) : replies.length === 0 ? (
+                <div className="p-3 rounded-lg bg-surface-low text-xs text-on-surface-variant">
+                  No replies yet. Be the first to reply to {item.reporterDisplayName}.
+                </div>
+              ) : (
+                replies.map((reply) => {
+                  const canDelete = reply.authorId === currentUser.id || isAdmin;
+                  return (
+                    <div
+                      key={reply.id}
+                      className="p-3 rounded-lg bg-surface-low border border-outline-variant/40 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-semibold text-navy truncate">
+                            {reply.authorDisplayName}
+                          </span>
+                          {reply.authorIsOwner && (
+                            <span className="px-1.5 py-0.5 rounded bg-cobalt-soft text-cobalt text-[10px] font-semibold">
+                              Reporter
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[10px] font-mono text-on-surface-variant">
+                            {new Date(reply.createdAt).toLocaleString()}
+                          </span>
+                          {canDelete && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteReply(reply.id)}
+                              aria-label="Delete reply"
+                              className="text-on-surface-variant hover:text-crimson cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <p className="text-xs text-on-surface whitespace-pre-wrap break-words">
+                        {reply.message}
+                      </p>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <form onSubmit={handleReplySubmit} noValidate className="space-y-2.5 pt-2 border-t border-outline-variant/40">
+              <textarea
+                rows={2}
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                placeholder={
+                  item.type === 'lost'
+                    ? `Write a reply (e.g., "I found these near ${item.locationZone}!")`
+                    : 'Write a helpful reply to the reporter...'
+                }
+                className="w-full px-3 py-2 text-xs bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
+              />
+              {replyWarning && (
+                <p className="text-[11px] text-amber font-medium">{replyWarning}</p>
+              )}
+              {replyError && (
+                <p role="alert" className="text-xs text-crimson font-medium">
+                  {replyError}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={replySending}
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 bg-cobalt text-white text-xs font-semibold rounded-lg hover:bg-navy transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{replySending ? 'Sending Reply...' : 'Send Reply'}</span>
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     </div>
