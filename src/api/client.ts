@@ -7,7 +7,8 @@ export interface ApiResponseMeta {
 }
 
 export interface ApiFieldIssue {
-  field: string;
+  field?: string;
+  path?: string;
   message: string;
 }
 
@@ -15,17 +16,16 @@ export function extractFieldErrors(details: unknown): Record<string, string> {
   const result: Record<string, string> = {};
   if (!Array.isArray(details)) return result;
   for (const item of details) {
-    if (
-      item &&
-      typeof item === 'object' &&
-      'field' in item &&
-      'message' in item &&
-      typeof (item as ApiFieldIssue).field === 'string' &&
-      typeof (item as ApiFieldIssue).message === 'string'
-    ) {
-      const field = (item as ApiFieldIssue).field;
-      if (!result[field]) {
-        result[field] = (item as ApiFieldIssue).message;
+    if (item && typeof item === 'object' && 'message' in item) {
+      const issue = item as ApiFieldIssue;
+      const key =
+        typeof issue.field === 'string' && issue.field
+          ? issue.field
+          : typeof issue.path === 'string' && issue.path
+            ? issue.path
+            : '';
+      if (key && typeof issue.message === 'string' && !result[key]) {
+        result[key] = issue.message;
       }
     }
   }
@@ -181,14 +181,24 @@ export async function apiRequest<T>(
     const errBody = json as ApiErrorEnvelope | null;
     const isProxyGatewayError =
       !errBody?.error?.message && (res.status === 502 || res.status === 503 || res.status === 504);
+    let message = isProxyGatewayError
+      ? 'Backend API server is unreachable (port 4000). Start it with: cd backend && npm run dev:memory'
+      : (errBody?.error?.message ?? `Request failed with status ${res.status}`);
+
+    if (!isProxyGatewayError && message === 'Request validation failed') {
+      const fieldMap = extractFieldErrors(errBody?.error?.details);
+      const firstIssue = Object.values(fieldMap)[0];
+      if (firstIssue) {
+        message = firstIssue;
+      }
+    }
+
     throw new ApiClientError({
       status: res.status,
       code: isProxyGatewayError
         ? 'BACKEND_UNAVAILABLE'
         : (errBody?.error?.code ?? 'REQUEST_FAILED'),
-      message: isProxyGatewayError
-        ? 'Backend API server is unreachable (port 4000). Start it with: cd backend && npm run dev:memory'
-        : (errBody?.error?.message ?? `Request failed with status ${res.status}`),
+      message,
       details: errBody?.error?.details,
       requestId: errBody?.meta?.requestId,
     });

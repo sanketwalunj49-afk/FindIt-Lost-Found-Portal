@@ -136,8 +136,8 @@ export const LandingView: React.FC = () => {
     if (fullName.trim().length < 2 || fullName.trim().length > 50) {
       errs.fullName = 'Full name must be between 2 and 50 characters.';
     }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      errs.email = 'Please enter a valid email address.';
+    if (!email.trim() || !/^[^\s@]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/.test(email.trim())) {
+      errs.email = 'Please enter a valid email address (e.g., name@gmail.com — no dot right after @).';
     }
     const phoneDigits = phoneNumber.replace(/\D/g, '');
     if (
@@ -209,8 +209,8 @@ export const LandingView: React.FC = () => {
     setFormErrorCode(null);
     setFieldErrors({});
     const errs: Record<string, string> = {};
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      errs.email = 'Please enter a valid email address.';
+    if (!email.trim() || !/^[^\s@]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/.test(email.trim())) {
+      errs.email = 'Please enter a valid email address (e.g., name@gmail.com — no dot right after @).';
     }
     if (!password) {
       errs.password = 'Password is required.';
