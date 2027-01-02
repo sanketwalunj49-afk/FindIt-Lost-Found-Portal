@@ -139,9 +139,16 @@ export async function apiRequest<T>(
     body?: unknown;
     auth?: boolean;
     retryOnUnauthorized?: boolean;
+    retryOnNetworkError?: boolean;
   } = {}
 ): Promise<ApiSuccessEnvelope<T>> {
-  const { method = 'GET', body, auth = true, retryOnUnauthorized = true } = options;
+  const {
+    method = 'GET',
+    body,
+    auth = true,
+    retryOnUnauthorized = true,
+    retryOnNetworkError = true,
+  } = options;
 
   const headers: Record<string, string> = {};
   if (body !== undefined) {
@@ -160,10 +167,15 @@ export async function apiRequest<T>(
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
+    if (retryOnNetworkError && method === 'GET') {
+      await new Promise((r) => window.setTimeout(r, 1500));
+      return apiRequest<T>(path, { ...options, retryOnNetworkError: false });
+    }
     throw new ApiClientError({
       status: 0,
       code: 'NETWORK_ERROR',
-      message: 'Unable to reach the FindIt backend server. Ensure the backend is running.',
+      message:
+        'Server could not be reached — it may be waking up from sleep (~30s on free tier). Please wait a moment and try again.',
     });
   }
 
