@@ -378,7 +378,7 @@ describe('Module 4 (Final): Full End-to-End Integration Across All 4 Modules', (
       .get('/api/v1/reports/platform')
       .set('Authorization', `Bearer ${jordan.accessToken}`);
     expect(platRes.status).toBe(200);
-    expect(platRes.body.data.totals.communities).toBe(3);
+    expect(platRes.body.data.totals.communities).toBe(2);
     expect(platRes.body.data.totals.returned).toBe(1);
   });
 

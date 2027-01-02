@@ -103,30 +103,32 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           </span>
         </div>
 
-        {/* Active Community Scope Switcher */}
+        {/* Active Community Scope */}
         <div className="mb-5 px-2">
           <label className="block text-xs font-medium text-on-surface-variant mb-1.5 px-1">
-            Community Scope
+            Community
           </label>
-          <div className="relative">
-            <Building2 className="w-4 h-4 text-cobalt absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
-              aria-label="Active community tenant"
-              value={activeCommunity.id}
-              onChange={(e) => void switchCommunity(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-xs font-semibold bg-surface-lowest border border-outline-variant/70 rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-cobalt cursor-pointer"
-            >
-              {(accessibleCommunities.length > 0 ? accessibleCommunities : [activeCommunity]).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.shortName}
-                </option>
-              ))}
-            </select>
-          </div>
-          {activeCommunity.type === 'public' && (
-            <p className="text-[11px] text-amber mt-1.5 px-1 font-medium">
-              Public community · Stricter verification
-            </p>
+          {accessibleCommunities.length > 1 ? (
+            <div className="relative">
+              <Building2 className="w-4 h-4 text-cobalt absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                aria-label="Active community tenant"
+                value={activeCommunity.id}
+                onChange={(e) => void switchCommunity(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 text-xs font-semibold bg-surface-lowest border border-outline-variant/70 rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-cobalt cursor-pointer"
+              >
+                {accessibleCommunities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.shortName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 px-3 py-2 bg-surface-lowest border border-outline-variant/70 rounded-lg text-xs font-semibold text-navy">
+              <Building2 className="w-4 h-4 text-cobalt shrink-0" />
+              <span className="truncate">{activeCommunity.shortName}</span>
+            </div>
           )}
           {isSuperAdmin && (
             <button

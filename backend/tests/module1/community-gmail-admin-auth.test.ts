@@ -28,9 +28,9 @@ describe('Community Gmail Registration, Separate Admin Login & Forced Password C
     await harness.resetDatabaseAndSeed();
   });
 
-  it('registers a @gmail.com member in public community with bcrypt hash, blocks duplicate/mismatch, logs in, and blocks Admin Login', async () => {
-    const city = await CommunityModel.findOne({ slug: 'comm-city' });
-    expect(city).toBeTruthy();
+  it('registers a @gmail.com member in University Campus with bcrypt hash, blocks duplicate/mismatch, logs in, and blocks Admin Login', async () => {
+    const univ = await CommunityModel.findOne({ slug: 'comm-univ' });
+    expect(univ).toBeTruthy();
 
     // Rejects mismatched confirmPassword
     const mismatch = await request(harness.app).post('/api/v1/auth/register').send({
@@ -38,23 +38,22 @@ describe('Community Gmail Registration, Separate Admin Login & Forced Password C
       email: 'rohan.test@gmail.com',
       password: 'MemberPassword1',
       confirmPassword: 'DifferentPassword1',
-      communityId: city!._id.toString(),
       consentAccepted: true,
     });
     expect(mismatch.status).toBe(400);
 
-    // Registers cleanly and auto-activates in public community when SMTP is not configured
+    // Registers cleanly and auto-activates inside University Campus when SMTP is not configured
     const reg = await request(harness.app).post('/api/v1/auth/register').send({
       fullName: 'Rohan Kulkarni',
       email: 'rohan.test@gmail.com',
       phoneNumber: '+91 98765 43210',
       password: 'MemberPassword1',
       confirmPassword: 'MemberPassword1',
-      communityId: city!._id.toString(),
       consentAccepted: true,
     });
     expect(reg.status).toBe(201);
     expect(reg.body.data.autoActivated).toBe(true);
+    expect(reg.body.data.activeCommunity.slug).toBe('comm-univ');
     expect(reg.body.data.user.role).toBe('member');
     expect(reg.body.data.user.email).toBe('rohan.test@gmail.com');
     expect(reg.body.data.user.phoneNumber).toBe('+91 98765 43210');
@@ -79,7 +78,6 @@ describe('Community Gmail Registration, Separate Admin Login & Forced Password C
       email: 'rohan.test@gmail.com',
       password: 'MemberPassword1',
       confirmPassword: 'MemberPassword1',
-      communityId: city!._id.toString(),
       consentAccepted: true,
     });
     expect(dup.status).toBe(409);
@@ -106,13 +104,13 @@ describe('Community Gmail Registration, Separate Admin Login & Forced Password C
 
     // Normal member is BLOCKED from reading admin members list
     const forbiddenMembers = await request(harness.app)
-      .get(`/api/v1/communities/${city!._id.toString()}/members`)
+      .get(`/api/v1/communities/${univ!._id.toString()}/members`)
       .set('Authorization', `Bearer ${login.body.data.accessToken}`);
     expect(forbiddenMembers.status).toBe(403);
   });
 
   it('bootstraps env admin with bcrypt + mustChangePassword, forces change, persists across re-seed, and lists members', async () => {
-    const city = await CommunityModel.findOne({ slug: 'comm-city' });
+    const univ = await CommunityModel.findOne({ slug: 'comm-univ' });
 
     // Register a Gmail member so admin can see them
     await request(harness.app).post('/api/v1/auth/register').send({
@@ -120,7 +118,6 @@ describe('Community Gmail Registration, Separate Admin Login & Forced Password C
       email: 'sneha.member@gmail.com',
       password: 'MemberPassword1',
       confirmPassword: 'MemberPassword1',
-      communityId: city!._id.toString(),
       consentAccepted: true,
     });
 
@@ -172,9 +169,9 @@ describe('Community Gmail Registration, Separate Admin Login & Forced Password C
     expect(newLogin.status).toBe(200);
     expect(newLogin.body.data.user.mustChangePassword).toBe(false);
 
-    // Admin can list all registered members in City Public (including Sneha!)
+    // Admin can list all registered members in University Campus (including Sneha!)
     const membersRes = await request(harness.app)
-      .get(`/api/v1/communities/${city!._id.toString()}/members`)
+      .get(`/api/v1/communities/${univ!._id.toString()}/members`)
       .set('Authorization', `Bearer ${newLogin.body.data.accessToken}`);
     expect(membersRes.status).toBe(200);
     const emails = (membersRes.body.data.members as { email: string }[]).map((m) => m.email);
@@ -194,7 +191,7 @@ describe('Community Gmail Registration, Separate Admin Login & Forced Password C
     expect(reg.body.data.accessToken).toBeTruthy();
     expect(reg.body.data.user.role).toBe('member');
     expect(reg.body.data.user.displayName).toBe('Pooja Deshmukh');
-    expect(reg.body.data.activeCommunity.type).toBe('public');
+    expect(reg.body.data.activeCommunity.slug).toBe('comm-univ');
 
     const stored = await UserModel.findOne({ email: 'pooja.simple@gmail.com' }).select(
       '+passwordHash'

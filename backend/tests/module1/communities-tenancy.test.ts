@@ -35,7 +35,7 @@ describe('Module 1: Multi-Tenant Communities, RBAC & Cross-Tenant Isolation', ()
   it('lists active communities and resolves communities by email domain', async () => {
     const listRes = await request(harness.app).get('/api/v1/communities');
     expect(listRes.status).toBe(200);
-    expect(listRes.body.data.communities.length).toBe(3);
+    expect(listRes.body.data.communities.length).toBe(2);
 
     const resolveRes = await request(harness.app)
       .get('/api/v1/communities/resolve-domain')
@@ -48,7 +48,7 @@ describe('Module 1: Multi-Tenant Communities, RBAC & Cross-Tenant Isolation', ()
       .query({ email: 'bob@random.org' });
     expect(unknownResolve.status).toBe(200);
     expect(unknownResolve.body.data.matchedCommunity).toBeNull();
-    expect(unknownResolve.body.data.publicAlternatives.length).toBe(1);
+    expect(unknownResolve.body.data.publicAlternatives.length).toBe(0);
   });
 
   it('allows Super Admin to create a community with unique domains and rejects duplicate domains or non-super-admins', async () => {

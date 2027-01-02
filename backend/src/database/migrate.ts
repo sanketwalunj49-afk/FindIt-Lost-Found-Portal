@@ -106,6 +106,119 @@ const migrations: DatabaseMigration[] = [
       await ItemReplyModel.syncIndexes();
     },
   },
+  {
+    id: '006_consolidate_to_university_campus',
+    description:
+      'Consolidate Metro City Public Community and Vertex TechCorp records into Northridge University Campus and archive extra pilot communities without deleting data',
+    up: async (db) => {
+      const communities = db.collection('communities');
+      const univ = await communities.findOne({ slug: 'comm-univ' });
+      if (!univ) {
+        return;
+      }
+
+      const roleRank: Record<string, number> = { member: 1, admin: 2, super_admin: 3 };
+      const extraCommunities = await communities
+        .find({ slug: { $in: ['comm-city', 'comm-corp'] } })
+        .toArray();
+
+      if (extraCommunities.length === 0) {
+        return;
+      }
+
+      const extraIds = extraCommunities.map((c) => c._id);
+      const memberships = db.collection('memberships');
+      const oldMemberships = await memberships.find({ communityId: { $in: extraIds } }).toArray();
+
+      for (const m of oldMemberships) {
+        const existingUniv = await memberships.findOne({
+          userId: m.userId,
+          communityId: univ._id,
+        });
+
+        if (existingUniv) {
+          const bestRole =
+            (roleRank[m.role] ?? 0) > (roleRank[existingUniv.role] ?? 0)
+              ? m.role
+              : existingUniv.role;
+          await memberships.updateOne(
+            { _id: existingUniv._id },
+            {
+              $set: {
+                role: bestRole,
+                status: existingUniv.status === 'active' || m.status === 'active' ? 'active' : existingUniv.status,
+              },
+            }
+          );
+        } else {
+          await memberships.insertOne({
+            userId: m.userId,
+            communityId: univ._id,
+            role: m.role,
+            status: m.status,
+            verifiedEmail: m.verifiedEmail,
+            joinedAt: m.joinedAt ?? new Date(),
+            createdAt: m.createdAt ?? new Date(),
+            updatedAt: new Date(),
+          });
+        }
+      }
+
+      await memberships.deleteMany({ communityId: { $in: extraIds } });
+
+      // Move activeCommunityId references on users and sessions
+      await db
+        .collection('users')
+        .updateMany({ activeCommunityId: { $in: extraIds } }, { $set: { activeCommunityId: univ._id } });
+      await db
+        .collection('sessions')
+        .updateMany({ activeCommunityId: { $in: extraIds } }, { $set: { activeCommunityId: univ._id } });
+
+      // Move community-scoped operational data into University Campus so zero reports are lost
+      const scopedCollections = [
+        'items',
+        'item_media',
+        'item_replies',
+        'claims',
+        'message_threads',
+        'messages',
+        'notifications',
+        'moderation_cases',
+        'saved_searches',
+      ];
+      for (const name of scopedCollections) {
+        await db
+          .collection(name)
+          .updateMany({ communityId: { $in: extraIds } }, { $set: { communityId: univ._id } });
+      }
+
+      // Move drop-off points without creating duplicate names
+      const dropOffs = db.collection('drop_off_points');
+      const oldDropOffs = await dropOffs.find({ communityId: { $in: extraIds } }).toArray();
+      for (const dp of oldDropOffs) {
+        const dup = await dropOffs.findOne({ communityId: univ._id, name: dp.name });
+        if (!dup) {
+          await dropOffs.updateOne({ _id: dp._id }, { $set: { communityId: univ._id } });
+        } else {
+          await dropOffs.updateOne({ _id: dp._id }, { $set: { active: false } });
+        }
+      }
+
+      // Archive extra communities (preserves audit history) and make sure University Campus is active
+      await communities.updateMany(
+        { _id: { $in: extraIds } },
+        { $set: { status: 'archived', memberCount: 0 } }
+      );
+      const activeCount = await memberships.countDocuments({
+        communityId: univ._id,
+        status: 'active',
+      });
+      await communities.updateOne(
+        { _id: univ._id },
+        { $set: { status: 'active', memberCount: activeCount } }
+      );
+    },
+  },
 ];
 
 const MIGRATIONS_COLLECTION = '_migrations';

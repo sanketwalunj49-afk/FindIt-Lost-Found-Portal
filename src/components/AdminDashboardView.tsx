@@ -6,6 +6,7 @@ import {
   LogIn,
   LogOut,
   MapPin,
+  RefreshCw,
   Search,
   ShieldAlert,
   UserCheck,
@@ -95,6 +96,11 @@ export const AdminDashboardView: React.FC = () => {
       </div>
     );
   }
+
+  const activeMemberCount = communityMembers.filter((m) => m.status === 'active').length;
+  const pendingMemberCount = communityMembers.filter((m) => m.status === 'pending').length;
+  const totalMemberCount =
+    communityMembers.length > 0 ? communityMembers.length : activeCommunity.memberCount;
 
   const openModCases = communityModerationCases.filter(
     (m) => m.status === 'Open' || m.status === 'In Review'
@@ -281,12 +287,19 @@ export const AdminDashboardView: React.FC = () => {
       )}
 
       <section className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-surface-lowest border border-outline-variant/60 rounded-xl p-4">
+        <button
+          type="button"
+          onClick={() => setTab('users')}
+          className="text-left bg-surface-lowest border border-outline-variant/60 hover:border-cobalt rounded-xl p-4 transition-colors cursor-pointer"
+        >
           <p className="text-xs text-on-surface-variant">Total Registered Members</p>
           <p className="text-2xl font-display font-bold text-navy tabular-nums mt-1">
-            {communityMembers.length || activeCommunity.memberCount}
+            {totalMemberCount}
           </p>
-        </div>
+          <p className="text-[11px] text-emerald font-medium mt-0.5">
+            {activeMemberCount} active{pendingMemberCount > 0 ? ` · ${pendingMemberCount} pending` : ''} · View all →
+          </p>
+        </button>
         <div className="bg-surface-lowest border border-outline-variant/60 rounded-xl p-4">
           <p className="text-xs text-on-surface-variant">Open Community Items</p>
           <p className="text-2xl font-display font-bold text-navy tabular-nums mt-1">
@@ -320,7 +333,7 @@ export const AdminDashboardView: React.FC = () => {
             { id: 'moderation', label: `Moderation & Escalations (${openModCases.length})` },
             { id: 'items', label: `Items & Claims (${communityItems.length})` },
             { id: 'custody', label: 'Drop-off Custody' },
-            { id: 'users', label: `Users & Trust (${communityUsers.length})` },
+            { id: 'users', label: `Members (${totalMemberCount})` },
             { id: 'reports', label: 'Analytics & Reports' },
             { id: 'governance', label: 'Settings & Audit Log' },
           ] as { id: AdminTab; label: string }[]
@@ -725,21 +738,31 @@ export const AdminDashboardView: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-display font-bold text-navy">
-                User Accounts &amp; Trust Management
+                Registered Members ({totalMemberCount})
               </h2>
               <p className="text-xs text-on-surface-variant mt-0.5">
-                Approve pending registrations, manage trust standing, and suspend or reinstate accounts.
+                Showing {communityUsers.length} of {totalMemberCount} members in {activeCommunity.name}.
               </p>
             </div>
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                placeholder="Search users by name or email..."
-                className="pl-8 pr-3 py-1.5 text-xs bg-surface border border-outline-variant rounded-lg w-64"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder="Search members by name or email..."
+                  className="pl-8 pr-3 py-1.5 text-xs bg-surface border border-outline-variant rounded-lg w-60"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => void refreshAdminData()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-outline-variant rounded-lg bg-surface hover:border-cobalt hover:text-cobalt cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Refresh</span>
+              </button>
             </div>
           </div>
 
@@ -772,6 +795,7 @@ export const AdminDashboardView: React.FC = () => {
                   <th className="py-2 pr-4">Member</th>
                   <th className="py-2 pr-4">Email</th>
                   <th className="py-2 pr-4">Role</th>
+                  <th className="py-2 pr-4">Joined</th>
                   <th className="py-2 pr-4">Trust</th>
                   <th className="py-2 pr-4">Status</th>
                   <th className="py-2 text-right">Actions</th>
@@ -780,7 +804,7 @@ export const AdminDashboardView: React.FC = () => {
               <tbody className="divide-y divide-outline-variant/30">
                 {communityUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-on-surface-variant">
+                    <td colSpan={7} className="py-6 text-center text-on-surface-variant">
                       No members found matching your filter.
                     </td>
                   </tr>
@@ -815,6 +839,9 @@ export const AdminDashboardView: React.FC = () => {
                         ) : (
                           <span className="capitalize">{u.role.replace('_', ' ')}</span>
                         )}
+                      </td>
+                      <td className="py-2.5 pr-4 text-on-surface-variant whitespace-nowrap">
+                        {u.joinedAt ? new Date(u.joinedAt).toLocaleDateString() : '—'}
                       </td>
                       <td className="py-2.5 pr-4 font-mono tabular-nums">{u.trustScore}/100</td>
                       <td className="py-2.5 pr-4">

@@ -25,6 +25,8 @@ interface SeedCommunityDef {
   };
 }
 
+const isTestEnv = process.env.NODE_ENV === 'test';
+
 const SEED_COMMUNITIES: SeedCommunityDef[] = [
   {
     slug: 'comm-univ',
@@ -46,39 +48,29 @@ const SEED_COMMUNITIES: SeedCommunityDef[] = [
       sensitiveCategories: ['ID Cards & Badges', 'Keys & Fobs', 'Wallets & Payment Cards'],
     },
   },
-  {
-    slug: 'comm-corp',
-    name: 'Vertex TechCorp Campus',
-    shortName: 'Vertex TechCorp',
-    type: 'company',
-    allowedDomains: ['vertextech.com', 'techcorp.io'],
-    zones: ['Building A Atrium', 'Executive Cafeteria', 'North Parking Deck', 'R&D Lab Wing'],
-    settings: {
-      expiryDays: 60,
-      maxPostsPerDay: 10,
-      maxOpenClaims: 5,
-      sensitiveCategories: ['ID Cards & Badges', 'Keys & Fobs', 'Wallets & Payment Cards'],
-    },
-  },
-  {
-    slug: 'comm-city',
-    name: 'Metro City Public Community',
-    shortName: 'City Public',
-    type: 'public',
-    allowedDomains: [],
-    zones: [
-      'Central Transit Hub',
-      'Civic Park Pavilion',
-      'Public Library Plaza',
-      'Riverside Market',
-    ],
-    settings: {
-      expiryDays: 45,
-      maxPostsPerDay: 3,
-      maxOpenClaims: 2,
-      sensitiveCategories: ['ID Cards & Badges', 'Keys & Fobs', 'Wallets & Payment Cards'],
-    },
-  },
+  ...(isTestEnv
+    ? [
+        {
+          slug: 'comm-corp',
+          name: 'Vertex TechCorp Campus',
+          shortName: 'Vertex TechCorp',
+          type: 'company' as const,
+          allowedDomains: ['vertextech.com', 'techcorp.io'],
+          zones: [
+            'Building A Atrium',
+            'Executive Cafeteria',
+            'North Parking Deck',
+            'R&D Lab Wing',
+          ],
+          settings: {
+            expiryDays: 60,
+            maxPostsPerDay: 10,
+            maxOpenClaims: 5,
+            sensitiveCategories: ['ID Cards & Badges', 'Keys & Fobs', 'Wallets & Payment Cards'],
+          },
+        },
+      ]
+    : []),
 ];
 
 interface SeedUserDef {
@@ -103,7 +95,6 @@ const SEED_USERS: SeedUserDef[] = [
     communityMemberships: [
       { slug: 'comm-univ', role: 'member' },
       { slug: 'comm-corp', role: 'member', email: 'aarav@vertextech.com' },
-      { slug: 'comm-city', role: 'member' },
     ],
     trustScore: 96,
     initials: 'AS',
@@ -115,10 +106,7 @@ const SEED_USERS: SeedUserDef[] = [
     secondaryCommunityEmails: [],
     role: 'member',
     activeCommunitySlug: 'comm-univ',
-    communityMemberships: [
-      { slug: 'comm-univ', role: 'member' },
-      { slug: 'comm-city', role: 'member' },
-    ],
+    communityMemberships: [{ slug: 'comm-univ', role: 'member' }],
     trustScore: 99,
     initials: 'PN',
     titleOrUnit: '3rd Year Architecture',
@@ -132,7 +120,6 @@ const SEED_USERS: SeedUserDef[] = [
     communityMemberships: [
       { slug: 'comm-univ', role: 'admin' },
       { slug: 'comm-corp', role: 'admin' },
-      { slug: 'comm-city', role: 'admin' },
     ],
     trustScore: 100,
     initials: 'MR',
@@ -147,7 +134,6 @@ const SEED_USERS: SeedUserDef[] = [
     communityMemberships: [
       { slug: 'comm-univ', role: 'super_admin' },
       { slug: 'comm-corp', role: 'super_admin' },
-      { slug: 'comm-city', role: 'super_admin' },
     ],
     trustScore: 100,
     initials: 'JD',
@@ -179,12 +165,6 @@ const SEED_DROPOFF_POINTS = [
     name: 'Building A Reception Desk',
     location: 'Main Atrium Security Counter',
     hours: 'Mon–Fri, 7:30 AM – 7:00 PM',
-  },
-  {
-    communitySlug: 'comm-city',
-    name: 'Central Transit Lost Property Office',
-    location: 'Concourse Level, Window 4',
-    hours: 'Daily, 8:00 AM – 8:00 PM',
   },
 ];
 
@@ -276,9 +256,9 @@ export async function seedModuleOneData(seedPassword = DEFAULT_SEED_PASSWORD): P
     .trim()
     .toLowerCase();
   const initialAdminPassword = process.env.INITIAL_ADMIN_PASSWORD?.trim();
-  const publicComm = communityMap.get('comm-city') ?? Array.from(communityMap.values())[0];
+  const univComm = communityMap.get('comm-univ') ?? Array.from(communityMap.values())[0];
 
-  if (initialAdminPassword && publicComm) {
+  if (initialAdminPassword && univComm) {
     let adminUser = await UserModel.findOne({ email: initialAdminEmail });
     if (!adminUser) {
       const adminHash = await hashPassword(initialAdminPassword);
@@ -288,7 +268,7 @@ export async function seedModuleOneData(seedPassword = DEFAULT_SEED_PASSWORD): P
         secondaryCommunityEmails: [],
         passwordHash: adminHash,
         role: 'admin',
-        activeCommunityId: publicComm._id,
+        activeCommunityId: univComm._id,
         status: 'active',
         trustScore: 100,
         initials: 'PA',

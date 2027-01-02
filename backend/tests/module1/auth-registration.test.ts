@@ -100,7 +100,7 @@ describe('Module 1: Password Policy, Registration & Email Verification', () => {
     });
     expect(badDomain.status).toBe(400);
     expect(badDomain.body.error.code).toBe('DOMAIN_NOT_ALLOWED');
-    expect(badDomain.body.error.message).toContain('Metro City Public Community');
+    expect(badDomain.body.error.message).toContain('Northridge University Campus');
 
     // Honeypot filled
     const bot = await request(harness.app).post('/api/v1/auth/register').send({

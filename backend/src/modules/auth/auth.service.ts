@@ -147,7 +147,15 @@ export class AuthService {
       return matched;
     }
 
-    // Fallback to the active public community so personal emails (@gmail.com, etc.) can join seamlessly
+    // Default simplified Join Community signups (personal emails like @gmail.com) to University Campus
+    const universityCommunity = await CommunityModel.findOne({
+      slug: 'comm-univ',
+      status: 'active',
+    });
+    if (universityCommunity) {
+      return universityCommunity;
+    }
+
     const publicCommunity = await CommunityModel.findOne({ type: 'public', status: 'active' });
     if (publicCommunity) {
       return publicCommunity;
@@ -288,7 +296,8 @@ export class AuthService {
     const passwordHash = await hashPassword(input.password);
     const now = new Date();
     const autoActivatePublic =
-      community.type === 'public' && this.config.EMAIL_TRANSPORT !== 'smtp';
+      this.config.EMAIL_TRANSPORT !== 'smtp' &&
+      (community.type === 'public' || !input.communityId);
 
     const user = await UserModel.create({
       displayName: input.fullName.trim(),
