@@ -180,4 +180,48 @@ describe('Community Gmail Registration, Separate Admin Login & Forced Password C
     const emails = (membersRes.body.data.members as { email: string }[]).map((m) => m.email);
     expect(emails).toContain('sneha.member@gmail.com');
   });
+
+  it('allows simplified @gmail.com registration without communityId, auto-activates, and enforces member-only access', async () => {
+    const reg = await request(harness.app).post('/api/v1/auth/register').send({
+      fullName: 'Pooja Deshmukh',
+      email: 'pooja.simple@gmail.com',
+      password: 'SimplePassword1',
+      confirmPassword: 'SimplePassword1',
+      consentAccepted: true,
+    });
+    expect(reg.status).toBe(201);
+    expect(reg.body.data.autoActivated).toBe(true);
+    expect(reg.body.data.accessToken).toBeTruthy();
+    expect(reg.body.data.user.role).toBe('member');
+    expect(reg.body.data.user.displayName).toBe('Pooja Deshmukh');
+    expect(reg.body.data.activeCommunity.type).toBe('public');
+
+    const stored = await UserModel.findOne({ email: 'pooja.simple@gmail.com' }).select(
+      '+passwordHash'
+    );
+    expect(stored).toBeTruthy();
+    expect(stored!.passwordHash).toMatch(/^\$2[aby]\$\d{2}\$/);
+    expect(stored!.role).toBe('member');
+    expect(stored!.createdAt).toBeInstanceOf(Date);
+
+    // Logout & re-login with same Gmail and password
+    await request(harness.app)
+      .post('/api/v1/auth/logout')
+      .set('Authorization', `Bearer ${reg.body.data.accessToken}`);
+
+    const login = await request(harness.app).post('/api/v1/auth/login').send({
+      email: 'pooja.simple@gmail.com',
+      password: 'SimplePassword1',
+    });
+    expect(login.status).toBe(200);
+    expect(login.body.data.user.email).toBe('pooja.simple@gmail.com');
+
+    // Member cannot log in via Admin Login endpoint
+    const blockedAdmin = await request(harness.app).post('/api/v1/auth/admin/login').send({
+      email: 'pooja.simple@gmail.com',
+      password: 'SimplePassword1',
+    });
+    expect(blockedAdmin.status).toBe(403);
+    expect(blockedAdmin.body.error.code).toBe('ADMIN_ROLE_REQUIRED');
+  });
 });

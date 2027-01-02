@@ -1,33 +1,24 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
-  Building2,
   Check,
   CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
-  Lock,
-  LogIn,
   LogOut,
-  Mail,
-  RefreshCw,
-  Sparkles,
+  ShieldCheck,
+  Users,
   X,
 } from 'lucide-react';
-import { communitiesApi } from '../api/communitiesApi';
 import { useFindIt } from '../context/FindItContext';
-import type { Community } from '../types/findit';
 
-type AuthTab = 'login' | 'admin' | 'register' | 'forgot';
-const REMEMBER_EMAIL_KEY = 'findit_remembered_email';
+type PanelMode = 'select' | 'community' | 'admin' | 'verify';
+type CommunityMode = 'register' | 'login';
 
-const DEV_DEMO_ACCOUNTS = [
-  { label: 'Member (Aarav)', role: 'member', email: 'aarav.sharma@university.edu' },
-  { label: 'Admin (Meera)', role: 'admin', email: 'meera.rao@university.edu' },
-  { label: 'Super Admin (Jordan)', role: 'super_admin', email: 'jordan.davis@findit.portal' },
-] as const;
+const EMAIL_RE =
+  /^[^\s@]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
 
 function evaluatePassword(pw: string) {
   return {
@@ -38,904 +29,414 @@ function evaluatePassword(pw: string) {
   };
 }
 
-const PasswordChecklist: React.FC<{ password: string }> = ({ password }) => {
-  const checks = evaluatePassword(password);
-  const items = [
-    { ok: checks.length, label: '8+ chars' },
-    { ok: checks.upper, label: 'Uppercase' },
-    { ok: checks.lower, label: 'Lowercase' },
-    { ok: checks.number, label: 'Number' },
-  ];
-  return (
-    <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5" aria-live="polite">
-      {items.map((item) => (
-        <span
-          key={item.label}
-          className={`inline-flex items-center gap-1 text-[11px] font-medium ${
-            item.ok ? 'text-emerald' : 'text-on-surface-variant'
-          }`}
-        >
-          {item.ok ? <Check className="w-3 h-3" /> : <X className="w-3 h-3 opacity-60" />}
-          <span>{item.label}</span>
-        </span>
-      ))}
-    </div>
-  );
-};
-
 export const LoginView: React.FC = () => {
   const {
-    communities,
-    communitiesLoading,
     currentUser,
     backendError,
     retryLoadCommunities,
     pendingUrlAction,
     clearPendingUrlAction,
-    loginVisitor,
-    adminLoginVisitor,
     registerVisitor,
     completeEmailVerification,
-    resendVerificationEmail,
-    forgotPassword,
-    resetPassword,
+    loginVisitor,
+    adminLoginVisitor,
     logout,
     setScreen,
     toast,
   } = useFindIt();
 
-  const [tab, setTab] = useState<AuthTab>('login');
-  const [email, setEmail] = useState(() => {
-    try {
-      return localStorage.getItem(REMEMBER_EMAIL_KEY) || '';
-    } catch {
-      return '';
-    }
-  });
-  const [rememberEmail, setRememberEmail] = useState(() => {
-    try {
-      return Boolean(localStorage.getItem(REMEMBER_EMAIL_KEY));
-    } catch {
-      return true;
-    }
-  });
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showRegPassword, setShowRegPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [devLoginEmail, setDevLoginEmail] = useState<string | null>(null);
-  const [devTokenAutoFilled, setDevTokenAutoFilled] = useState(false);
-  const [honeypot, setHoneypot] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [panel, setPanel] = useState<PanelMode>('select');
+  const [communityMode, setCommunityMode] = useState<CommunityMode>('register');
 
-  // Registration state
+  // Register state
   const [fullName, setFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
-  const [regPhoneNumber, setRegPhoneNumber] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
-  const [communityId, setCommunityId] = useState('');
-  const [consentAccepted, setConsentAccepted] = useState(false);
-  const [domainHint, setDomainHint] = useState<{
-    matched: Community | null;
-    alternatives: Community[];
-  } | null>(null);
+  const [showRegPassword, setShowRegPassword] = useState(false);
 
-  // Email verification state
+  // Member Login state
+  const [memberEmail, setMemberEmail] = useState('');
+  const [memberPassword, setMemberPassword] = useState('');
+  const [showMemberPassword, setShowMemberPassword] = useState(false);
+
+  // Admin Login state
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+
+  // Email verification fallback (for private campus accounts when SMTP is enabled)
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [verificationToken, setVerificationToken] = useState('');
-  const [emailQueuedNotice, setEmailQueuedNotice] = useState(false);
-  const [resendCooldown, setResendCooldown] = useState(0);
 
-  // Password reset state
-  const [resetEmail, setResetEmail] = useState('');
-  const [resetToken, setResetToken] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [resetStage, setResetStage] = useState<'request' | 'confirm'>('request');
+  // Shared feedback state
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const publicCommunity = useMemo(
-    () => communities.find((c) => c.type === 'public'),
-    [communities]
-  );
-  const effectiveCommunityId = communityId || publicCommunity?.id || communities[0]?.id || '';
-  const selectedCommunity = useMemo(
-    () =>
-      communities.find((c) => c.id === effectiveCommunityId) || publicCommunity || communities[0],
-    [communities, effectiveCommunityId, publicCommunity]
-  );
-
-  // Handle email deep links: #/verify-email?token=... and #/reset-password?token=...
+  // Preserve email verification deep links (#/verify-email?token=...)
   useEffect(() => {
     if (!pendingUrlAction) return;
     if (pendingUrlAction.type === 'verify-email') {
-      setPendingEmail('your community email');
+      setPanel('verify');
+      setPendingEmail('your email');
       setVerificationToken(pendingUrlAction.token);
-      setAuthError(null);
-      setAuthNotice('Verification token loaded from link. Confirm below to activate your account.');
-    } else if (pendingUrlAction.type === 'reset-password') {
-      setTab('forgot');
-      setResetStage('confirm');
-      setPendingEmail(null);
-      setResetToken(pendingUrlAction.token);
-      setAuthError(null);
-      setAuthNotice('Reset token loaded from link. Choose a new password below.');
+      setError(null);
+      setSuccessMsg('Verification token loaded. Click Verify to activate your account.');
     }
     clearPendingUrlAction();
   }, [pendingUrlAction, clearPendingUrlAction]);
 
-  // 60-second resend cooldown timer (PRD §10)
-  useEffect(() => {
-    if (resendCooldown <= 0) return;
-    const timer = window.setInterval(() => {
-      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [resendCooldown]);
-
-  // Live domain resolution check during registration (FR-AUTH-02)
-  useEffect(() => {
-    const trimmed = regEmail.trim().toLowerCase();
-    const parts = trimmed.split('@');
-    if (tab !== 'register' || parts.length !== 2 || !parts[1].includes('.')) {
-      setDomainHint(null);
-      return;
-    }
-
-    let cancelled = false;
-    const handle = window.setTimeout(async () => {
-      try {
-        const res = await communitiesApi.resolveByEmail(trimmed);
-        if (!cancelled) {
-          setDomainHint({
-            matched: res.matchedCommunity,
-            alternatives: res.publicAlternatives,
-          });
-          if (res.matchedCommunity) {
-            setCommunityId(res.matchedCommunity.id);
-          } else if (res.publicAlternatives.length > 0) {
-            setCommunityId(res.publicAlternatives[0].id);
-          }
-        }
-      } catch {
-        if (!cancelled) setDomainHint(null);
-      }
-    }, 300);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(handle);
-    };
-  }, [regEmail, tab]);
-
   const clearFeedback = () => {
-    setAuthError(null);
-    setAuthErrorCode(null);
-    setAuthNotice(null);
+    setError(null);
+    setSuccessMsg(null);
     setFieldErrors({});
   };
 
-  const handleLoginSubmit = async (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     clearFeedback();
 
-    const errors: Record<string, string> = {};
-    if (!email.trim() || !/^[^\s@]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/.test(email.trim())) {
-      errors.email = 'Please enter a valid email address (e.g., name@gmail.com — no dot right after @).';
-    }
-    if (!password) {
-      errors.password = 'Password is required.';
-    }
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
-
-    setSubmitting(true);
-    const res =
-      tab === 'admin'
-        ? await adminLoginVisitor(email, password, honeypot)
-        : await loginVisitor(email, password, honeypot);
-    setSubmitting(false);
-
-    if (!res.ok) {
-      setAuthError(res.error || 'Could not sign in.');
-      setAuthErrorCode(res.code || null);
-      if (res.fieldErrors) setFieldErrors(res.fieldErrors);
-      if (res.code === 'EMAIL_NOT_VERIFIED') {
-        setPendingEmail(email.trim().toLowerCase());
-      }
-      return;
-    }
-
-    try {
-      if (rememberEmail) {
-        localStorage.setItem(REMEMBER_EMAIL_KEY, email.trim().toLowerCase());
-      } else {
-        localStorage.removeItem(REMEMBER_EMAIL_KEY);
-      }
-    } catch {
-      // Ignore storage errors
-    }
-  };
-
-  const handleQuickDemoSignIn = async (demoEmail: string) => {
-    if (!import.meta.env.DEV || submitting) return;
-    clearFeedback();
-    setEmail(demoEmail);
-    setPassword('FindItDemo123!');
-    setDevLoginEmail(demoEmail);
-    setSubmitting(true);
-    const res = await loginVisitor(demoEmail, 'FindItDemo123!', '');
-    setSubmitting(false);
-    setDevLoginEmail(null);
-    if (!res.ok) {
-      setAuthError(res.error || 'Demo sign-in failed. Ensure backend is running.');
-      setAuthErrorCode(res.code || null);
-    }
-  };
-
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    clearFeedback();
-
-    const errors: Record<string, string> = {};
+    const errs: Record<string, string> = {};
     if (fullName.trim().length < 2 || fullName.trim().length > 50) {
-      errors.fullName = 'Full name must be between 2 and 50 characters.';
+      errs.fullName = 'Full name must be between 2 and 50 characters.';
     }
-    if (!regEmail.trim() || !/^[^\s@]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/.test(regEmail.trim())) {
-      errors.email = 'Please enter a valid email address (e.g., name@gmail.com — no dot right after @).';
+    if (!regEmail.trim() || !EMAIL_RE.test(regEmail.trim())) {
+      errs.email = 'Please enter a valid email address (e.g., name@gmail.com).';
     }
-    const phoneDigits = regPhoneNumber.replace(/\D/g, '');
-    if (
-      !regPhoneNumber.trim() ||
-      phoneDigits.length < 10 ||
-      phoneDigits.length > 15 ||
-      !/^[+\d\s\-()]+$/.test(regPhoneNumber.trim())
-    ) {
-      errors.phoneNumber = 'Please enter a valid phone number (10–15 digits).';
-    }
-    const pwCheck = evaluatePassword(regPassword);
-    if (!pwCheck.length || !pwCheck.upper || !pwCheck.lower || !pwCheck.number) {
-      errors.password =
-        'Password must be at least 8 characters and include uppercase, lowercase, and a number.';
+    const pw = evaluatePassword(regPassword);
+    if (!pw.length || !pw.upper || !pw.lower || !pw.number) {
+      errs.password = 'Password must be 8+ characters with uppercase, lowercase, and a number.';
     }
     if (regConfirmPassword !== regPassword) {
-      errors.confirmPassword = 'Passwords do not match.';
+      errs.confirmPassword = 'Passwords do not match.';
     }
-    if (!consentAccepted) {
-      errors.consentAccepted = 'You must accept the Privacy Notice and Terms to register.';
-    }
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
       return;
     }
 
     setSubmitting(true);
     const res = await registerVisitor({
-      fullName,
-      email: regEmail,
-      phoneNumber: regPhoneNumber.trim(),
+      fullName: fullName.trim(),
+      email: regEmail.trim(),
       password: regPassword,
       confirmPassword: regConfirmPassword,
-      communityId: effectiveCommunityId || undefined,
-      consentAccepted,
-      honeypot,
+      consentAccepted: true,
     });
     setSubmitting(false);
 
     if (!res.ok) {
-      setAuthError(res.error || 'Registration failed.');
-      setAuthErrorCode(res.code || null);
+      setError(res.error || 'Registration failed. Please try again.');
       if (res.fieldErrors) setFieldErrors(res.fieldErrors);
-      if (res.code === 'EMAIL_PENDING_VERIFICATION' && res.pendingVerificationEmail) {
-        setPendingEmail(res.pendingVerificationEmail);
-      }
       return;
     }
+
     if (res.autoActivated) {
-      setRegConfirmPassword('');
+      setSuccessMsg('Registration Successful! Redirecting to your dashboard...');
       return;
     }
 
     if (res.pendingVerificationEmail) {
       setPendingEmail(res.pendingVerificationEmail);
-      setEmailQueuedNotice(Boolean(res.emailQueued));
-      setResendCooldown(60);
       if (res.devVerificationToken) {
         setVerificationToken(res.devVerificationToken);
-        setDevTokenAutoFilled(true);
-      } else {
-        setDevTokenAutoFilled(false);
       }
+      setPanel('verify');
+      setSuccessMsg('Registration Successful! Please verify your email to activate your account.');
     }
   };
 
-  const handleVerifySubmit = async (e: React.FormEvent) => {
+  const handleMemberLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    clearFeedback();
+
+    const errs: Record<string, string> = {};
+    if (!memberEmail.trim() || !EMAIL_RE.test(memberEmail.trim())) {
+      errs.memberEmail = 'Please enter a valid email address.';
+    }
+    if (!memberPassword) {
+      errs.memberPassword = 'Password is required.';
+    }
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+
+    setSubmitting(true);
+    const res = await loginVisitor(memberEmail.trim(), memberPassword);
+    setSubmitting(false);
+
+    if (!res.ok) {
+      setError(res.error || 'Invalid email or password.');
+      if (res.fieldErrors) setFieldErrors(res.fieldErrors);
+    }
+  };
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    clearFeedback();
+
+    const errs: Record<string, string> = {};
+    if (!adminEmail.trim() || !EMAIL_RE.test(adminEmail.trim())) {
+      errs.adminEmail = 'Please enter a valid admin email address.';
+    }
+    if (!adminPassword) {
+      errs.adminPassword = 'Password is required.';
+    }
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+
+    setSubmitting(true);
+    const res = await adminLoginVisitor(adminEmail.trim(), adminPassword);
+    setSubmitting(false);
+
+    if (!res.ok) {
+      setError(res.error || 'Invalid admin email or password.');
+      if (res.fieldErrors) setFieldErrors(res.fieldErrors);
+    }
+  };
+
+  const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     clearFeedback();
     if (!verificationToken.trim()) {
-      setFieldErrors({ token: 'Please enter the verification token from your email.' });
+      setError('Please enter your verification token.');
       return;
     }
     setSubmitting(true);
     const res = await completeEmailVerification(verificationToken.trim());
     setSubmitting(false);
     if (!res.ok) {
-      setAuthError(res.error || 'Verification failed.');
-      setAuthErrorCode(res.code || null);
+      setError(res.error || 'Verification failed.');
     }
   };
 
-  const handleResend = async () => {
-    if (!pendingEmail || pendingEmail === 'your community email' || resendCooldown > 0) return;
-    clearFeedback();
-    setSubmitting(true);
-    const res = await resendVerificationEmail(pendingEmail, 'verify_email');
-    setSubmitting(false);
-    if (!res.ok) {
-      setAuthError(res.error || 'Could not resend verification email.');
-      setAuthErrorCode(res.code || null);
-      return;
-    }
-    setResendCooldown(60);
-    setEmailQueuedNotice(Boolean(res.emailQueued));
-    if (res.devVerificationToken) {
-      setVerificationToken(res.devVerificationToken);
-    }
-    setAuthNotice(
-      res.emailQueued
-        ? 'Mail service is temporarily busy — we will email you shortly.'
-        : 'A fresh verification link/token was sent.'
-    );
-  };
-
-  const handleForgotSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    clearFeedback();
-    if (!resetEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail.trim())) {
-      setFieldErrors({ resetEmail: 'Please enter a valid registered email address.' });
-      return;
-    }
-    setSubmitting(true);
-    const res = await forgotPassword(resetEmail);
-    setSubmitting(false);
-    if (!res.ok) {
-      setAuthError(res.error || 'Unable to process password reset request.');
-      return;
-    }
-    if (res.devResetToken) {
-      setResetToken(res.devResetToken);
-    }
-    setAuthNotice(
-      res.emailQueued
-        ? 'Mail service is temporarily busy. Your reset link is queued and will be emailed shortly.'
-        : res.message || 'If an account exists for that email, a reset link has been sent.'
-    );
-    setResetStage('confirm');
-  };
-
-  const handleResetSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    clearFeedback();
-    const errors: Record<string, string> = {};
-    if (!resetToken.trim()) {
-      errors.resetToken = 'Please enter the reset token from your email.';
-    }
-    const pwCheck = evaluatePassword(newPassword);
-    if (!pwCheck.length || !pwCheck.upper || !pwCheck.lower || !pwCheck.number) {
-      errors.newPassword =
-        'Password must be at least 8 characters and include uppercase, lowercase, and a number.';
-    }
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
-
-    setSubmitting(true);
-    const res = await resetPassword(resetToken.trim(), newPassword);
-    setSubmitting(false);
-    if (!res.ok) {
-      setAuthError(res.error || 'Password reset failed.');
-      setAuthErrorCode(res.code || null);
-      if (res.fieldErrors) setFieldErrors(res.fieldErrors);
-      return;
-    }
-    setTab('login');
-    setResetStage('request');
-    setResetToken('');
-    setNewPassword('');
-    setAuthNotice('Password reset complete. Sign in with your new password.');
-  };
+  const pwChecks = evaluatePassword(regPassword);
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col">
-      {/* Top Bar */}
-      <header className="border-b border-outline-variant/50 bg-surface-lowest/90 backdrop-blur-sm">
-        <div className="max-w-[1160px] mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-navy text-white font-display font-bold text-sm flex items-center justify-center">
+      {/* Simple Top Header */}
+      <header className="bg-surface-lowest border-b border-outline-variant/50">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              setPanel('select');
+              clearFeedback();
+            }}
+            className="flex items-center gap-2.5 cursor-pointer"
+          >
+            <div className="w-9 h-9 rounded-xl bg-navy text-white font-display font-bold text-sm flex items-center justify-center">
               FI
             </div>
-            <div>
-              <span className="text-lg font-display font-bold text-navy tracking-tight">FindIt</span>
-              <span className="hidden sm:inline text-xs text-on-surface-variant ml-2.5">
-                Verified Lost &amp; Found Portal
+            <div className="text-left">
+              <span className="block text-lg font-display font-bold text-navy leading-tight">
+                FindIt
+              </span>
+              <span className="block text-[11px] text-on-surface-variant">
+                Lost &amp; Found Portal
               </span>
             </div>
-          </div>
+          </button>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {currentUser && (
-              <>
-                <span className="text-xs text-on-surface-variant hidden md:inline">
-                  Signed in as <strong className="text-navy">{currentUser.displayName}</strong> (
-                  {currentUser.role.replace('_', ' ')})
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setScreen(
-                      currentUser.role === 'admin' || currentUser.role === 'super_admin'
-                        ? 'admin'
-                        : 'user-panel'
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-navy text-white text-xs font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer"
-                >
-                  <span>
-                    Back to{' '}
-                    {currentUser.role === 'admin' || currentUser.role === 'super_admin'
-                      ? 'Admin Panel'
-                      : 'User Panel'}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void logout()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-crimson-soft text-crimson text-xs font-semibold rounded-lg hover:opacity-90 transition-colors cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Logout</span>
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              onClick={() => setScreen('landing')}
-              className="text-xs font-semibold text-on-surface-variant hover:text-cobalt hover:underline cursor-pointer ml-1"
-            >
-              Overview
-            </button>
-          </div>
+          {currentUser && (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setScreen(
+                    currentUser.role === 'admin' || currentUser.role === 'super_admin'
+                      ? 'admin'
+                      : 'user-panel'
+                  )
+                }
+                className="px-3 py-1.5 bg-navy text-white text-xs font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer"
+              >
+                Dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-crimson-soft text-crimson text-xs font-semibold rounded-lg hover:opacity-90 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Logout</span>
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 lg:py-12">
-        <div className="max-w-[1100px] w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Left Panel */}
-          <section className="lg:col-span-5 bg-navy text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-8 shadow-lg">
-            <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-medium text-cobalt-soft">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Multi-Tenant Campus &amp; Org Security</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight leading-tight">
-                Sign in to your verified community workspace
-              </h1>
-              <p className="text-sm text-white/75 leading-relaxed">
-                Access community-scoped lost &amp; found feeds, rule-based matching, masked
-                handover chat, and administrative moderation queues.
-              </p>
-
-              <ul className="space-y-2.5 pt-2 text-xs text-white/80">
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-soft shrink-0" />
-                  <span>Domain-verified membership with strict tenant isolation</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-soft shrink-0" />
-                  <span>Salted scrypt hashing, rotating refresh tokens &amp; 30m idle lock</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-soft shrink-0" />
-                  <span>Immutable append-only audit logs for security &amp; admin events</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="space-y-2 pt-4 border-t border-white/15">
-              <p className="text-[11px] font-mono uppercase tracking-wider text-white/60">
-                Active Pilot Communities ({communities.length})
-              </p>
-              {communitiesLoading ? (
-                <div className="space-y-1.5" aria-label="Loading communities">
-                  <div className="h-9 rounded-lg bg-white/10 animate-pulse" />
-                  <div className="h-9 rounded-lg bg-white/10 animate-pulse" />
-                </div>
-              ) : communities.length === 0 ? (
-                <p className="text-xs text-white/70">
-                  No active communities loaded yet. Ensure the backend API is connected.
-                </p>
-              ) : (
-                <div className="space-y-1.5">
-                  {communities.map((comm) => (
-                    <div
-                      key={comm.id}
-                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/8 border border-white/10 text-xs"
-                    >
-                      <span className="font-semibold text-white truncate">{comm.name}</span>
-                      <span className="text-[11px] font-mono text-white/70 shrink-0">
-                        {comm.allowedDomains.length > 0
-                          ? comm.allowedDomains.map((d) => `@${d}`).join(', ')
-                          : 'Public'}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* Right Panel */}
-          <section className="lg:col-span-7 bg-surface-lowest border border-outline-variant/60 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col justify-center">
-            {backendError && (
-              <div
-                role="alert"
-                className="mb-4 p-3 rounded-lg bg-amber-soft/70 border border-amber/30 text-amber text-xs flex items-center justify-between gap-3"
+      {/* Main Centered Container */}
+      <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
+        <div className="w-full max-w-2xl space-y-6">
+          {backendError && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-amber-soft/80 border border-amber/35 text-amber text-xs flex items-center justify-between gap-3"
+            >
+              <span className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{backendError}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => void retryLoadCommunities()}
+                className="px-3 py-1 rounded-md bg-white text-navy font-semibold cursor-pointer shrink-0"
               >
-                <span className="flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>{backendError}</span>
-                </span>
+                Retry
+              </button>
+            </div>
+          )}
+
+          {panel === 'select' && (
+            <div className="space-y-8">
+              <div className="text-center space-y-2">
+                <h1 className="text-3xl sm:text-4xl font-display font-bold text-navy tracking-tight">
+                  Welcome to FindIt
+                </h1>
+                <p className="text-sm sm:text-base text-on-surface-variant">
+                  Choose how you want to continue.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {/* Option 1: Join Community */}
                 <button
                   type="button"
-                  onClick={() => void retryLoadCommunities()}
-                  className="px-2.5 py-1 rounded bg-white/80 text-navy font-semibold hover:bg-white cursor-pointer shrink-0"
+                  onClick={() => {
+                    clearFeedback();
+                    setCommunityMode('register');
+                    setPanel('community');
+                  }}
+                  className="group text-left bg-surface-lowest border-2 border-outline-variant/60 hover:border-cobalt rounded-2xl p-7 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-6"
                 >
-                  Retry
+                  <div className="space-y-4">
+                    <div className="w-12 h-12 rounded-xl bg-cobalt-soft text-cobalt flex items-center justify-center">
+                      <Users className="w-6 h-6" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <h2 className="text-xl font-display font-bold text-navy">
+                        Join Community
+                      </h2>
+                      <p className="text-sm text-on-surface-variant leading-relaxed">
+                        New members can register with their own Name, Gmail, and Password. Existing
+                        members can log in here.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="inline-flex items-center gap-2 text-sm font-semibold text-cobalt group-hover:translate-x-0.5 transition-transform">
+                    <span>Register or Member Login</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </div>
                 </button>
-              </div>
-            )}
 
-            {/* Auth Mode Switcher */}
-            <div className="flex items-center justify-between gap-4 mb-6">
-              <div className="inline-flex flex-wrap p-1 bg-surface-low rounded-lg">
-                {(['login', 'admin', 'register', 'forgot'] as AuthTab[]).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => {
-                      setTab(t);
-                      clearFeedback();
-                      setPendingEmail(null);
-                    }}
-                    className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                      tab === t && !pendingEmail
-                        ? t === 'admin'
-                          ? 'bg-navy text-white shadow-xs'
-                          : 'bg-surface-lowest text-navy shadow-xs'
-                        : 'text-on-surface-variant hover:text-on-surface'
-                    }`}
-                  >
-                    {t === 'login'
-                      ? 'Member Sign In'
-                      : t === 'admin'
-                        ? 'Admin Login'
-                        : t === 'register'
-                          ? 'Join Community'
-                          : 'Reset Password'}
-                  </button>
-                ))}
+                {/* Option 2: Admin Login */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearFeedback();
+                    setPanel('admin');
+                  }}
+                  className="group text-left bg-navy text-white border-2 border-navy hover:border-cobalt rounded-2xl p-7 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-6"
+                >
+                  <div className="space-y-4">
+                    <div className="w-12 h-12 rounded-xl bg-white/15 text-white flex items-center justify-center">
+                      <ShieldCheck className="w-6 h-6" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <h2 className="text-xl font-display font-bold">Admin Login</h2>
+                      <p className="text-sm text-white/75 leading-relaxed">
+                        Restricted access for authorized administrators to manage members and lost
+                        &amp; found reports.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="inline-flex items-center gap-2 text-sm font-semibold text-white group-hover:translate-x-0.5 transition-transform">
+                    <span>Sign in as Admin</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </div>
+                </button>
               </div>
             </div>
+          )}
 
-            {pendingEmail ? (
-              <form
-                onSubmit={handleVerifySubmit}
-                noValidate
-                className="p-6 rounded-xl bg-surface-low border border-cobalt/30 space-y-4"
+          {panel === 'community' && (
+            <div className="w-full max-w-md mx-auto bg-surface-lowest border border-outline-variant/60 rounded-2xl shadow-sm p-6 sm:p-8 space-y-5">
+              <button
+                type="button"
+                onClick={() => {
+                  clearFeedback();
+                  setPanel('select');
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant hover:text-navy cursor-pointer"
               >
-                <div className="flex items-center gap-2.5 text-cobalt">
-                  <Mail className="w-5 h-5" />
-                  <h2 className="text-lg font-display font-bold text-navy">
-                    Verify Your Community Email
-                  </h2>
-                </div>
-                <p className="text-sm text-on-surface-variant">
-                  A single-use verification link/token (valid 24 hours) was sent to{' '}
-                  <span className="font-mono font-semibold text-navy">{pendingEmail}</span>.
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+
+              <div className="space-y-1">
+                <h1 className="text-2xl font-display font-bold text-navy">Join Community</h1>
+                <p className="text-xs text-on-surface-variant">
+                  {communityMode === 'register'
+                    ? 'Create your account with your own name, Gmail, and password.'
+                    : 'Log in using the Gmail and password you registered with.'}
                 </p>
+              </div>
 
-                {emailQueuedNotice && (
-                  <div className="p-3 rounded-lg bg-amber-soft text-amber text-xs font-medium">
-                    Our email provider is temporarily experiencing delays. Your registration is saved
-                    as pending and we will email you shortly.
-                  </div>
-                )}
-                {devTokenAutoFilled && (
-                  <div className="p-2.5 rounded-lg bg-emerald-soft/70 text-emerald text-[11px] font-medium">
-                    Dev mode: verification token auto-filled below — click verify to enter the
-                    portal right away.
-                  </div>
-                )}
-
-                <div>
-                  <label htmlFor="verify-token" className="block text-xs font-semibold text-on-surface mb-1">
-                    Verification Token
-                  </label>
-                  <input
-                    id="verify-token"
-                    type="text"
-                    value={verificationToken}
-                    onChange={(e) => setVerificationToken(e.target.value)}
-                    aria-invalid={Boolean(fieldErrors.token)}
-                    placeholder="Paste verification token from your email"
-                    className="w-full px-3.5 py-2.5 text-sm font-mono bg-surface border border-outline-variant rounded-lg"
-                  />
-                  {fieldErrors.token && (
-                    <p role="alert" className="text-xs text-crimson mt-1">
-                      {fieldErrors.token}
-                    </p>
-                  )}
-                </div>
-
-                {authNotice && (
-                  <div className="p-3 rounded-lg bg-emerald-soft text-emerald text-xs font-semibold">
-                    {authNotice}
-                  </div>
-                )}
-                {authError && (
-                  <div role="alert" className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-semibold">
-                    {authError}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{submitting ? 'Verifying...' : 'Verify Email & Sign In'}</span>
-                  </button>
-                  {pendingEmail !== 'your community email' && (
-                    <button
-                      type="button"
-                      disabled={submitting || resendCooldown > 0}
-                      onClick={() => void handleResend()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-outline-variant text-xs font-semibold text-navy rounded-lg hover:bg-surface-lowest cursor-pointer disabled:opacity-60"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>
-                        {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Email'}
-                      </span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPendingEmail(null);
-                      setTab('register');
-                      clearFeedback();
-                    }}
-                    className="px-3 py-2.5 text-xs font-semibold text-cobalt hover:underline cursor-pointer"
-                  >
-                    Change Email
-                  </button>
-                </div>
-
-                <p className="text-[11px] text-on-surface-variant pt-1">
-                  Resends are limited to 3 per hour (60s cooldown). Need help? Contact{' '}
-                  <a href="mailto:support@findit.local" className="text-cobalt hover:underline">
-                    support@findit.local
-                  </a>
-                  .
-                </p>
-              </form>
-            ) : tab === 'login' || tab === 'admin' ? (
-              <form onSubmit={handleLoginSubmit} noValidate className="space-y-5">
-                <div>
-                  <h2 className="text-xl font-display font-bold text-navy">
-                    {tab === 'admin' ? 'Admin Portal Sign In' : 'Member Sign In'}
-                  </h2>
-                  <p className="text-xs text-on-surface-variant mt-1">
-                    {tab === 'admin'
-                      ? 'Authorized administrator accounts only. Members cannot access the Admin Dashboard.'
-                      : 'Enter your registered Gmail or campus email and password to sign in.'}
-                  </p>
-                </div>
-
-                <input
-                  type="text"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  autoComplete="off"
-                  value={honeypot}
-                  onChange={(e) => setHoneypot(e.target.value)}
-                  className="hidden"
-                />
-
-                <div className="space-y-4">
-                  <div>
-                    <label htmlFor="login-email" className="block text-xs font-semibold text-on-surface mb-1.5">
-                      Community Email Address
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        id="login-email"
-                        type="email"
-                        autoComplete="email"
-                        autoFocus={!email}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        aria-invalid={Boolean(fieldErrors.email)}
-                        placeholder="you@university.edu"
-                        className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-cobalt"
-                      />
-                    </div>
-                    {fieldErrors.email && (
-                      <p role="alert" className="text-xs text-crimson mt-1">
-                        {fieldErrors.email}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label htmlFor="login-password" className="text-xs font-semibold text-on-surface">
-                        Password
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTab('forgot');
-                          setResetEmail(email);
-                          clearFeedback();
-                        }}
-                        className="text-xs text-cobalt font-semibold hover:underline cursor-pointer"
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        id="login-password"
-                        type={showPassword ? 'text' : 'password'}
-                        autoComplete="current-password"
-                        autoFocus={Boolean(email)}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        aria-invalid={Boolean(fieldErrors.password)}
-                        placeholder="Enter your password"
-                        className="w-full pl-10 pr-10 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-cobalt"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-navy cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                    {fieldErrors.password && (
-                      <p role="alert" className="text-xs text-crimson mt-1">
-                        {fieldErrors.password}
-                      </p>
-                    )}
-                  </div>
-
-                  <label className="inline-flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={rememberEmail}
-                      onChange={(e) => setRememberEmail(e.target.checked)}
-                      className="rounded border-outline-variant text-cobalt focus:ring-cobalt"
-                    />
-                    <span>Remember my email on this device</span>
-                  </label>
-                </div>
-
-                {authNotice && (
-                  <div className="p-3 rounded-lg bg-emerald-soft text-emerald text-xs font-semibold">
-                    {authNotice}
-                  </div>
-                )}
-                {authError && (
-                  <div
-                    role="alert"
-                    className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-semibold space-y-1.5"
-                  >
-                    <p>{authError}</p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTab('forgot');
-                        setResetEmail(email);
-                        clearFeedback();
-                      }}
-                      className="underline font-semibold text-navy cursor-pointer"
-                    >
-                      Trouble signing in? Reset password →
-                    </button>
-                  </div>
-                )}
-
+              <div className="grid grid-cols-2 gap-1 p-1 bg-surface-low rounded-xl">
                 <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
+                  type="button"
+                  onClick={() => {
+                    setCommunityMode('register');
+                    clearFeedback();
+                  }}
+                  className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    communityMode === 'register'
+                      ? 'bg-surface-lowest text-navy shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
                 >
-                  <LogIn className="w-4 h-4" />
-                  <span>{submitting && !devLoginEmail ? 'Signing in...' : 'Sign In'}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  Register
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCommunityMode('login');
+                    clearFeedback();
+                  }}
+                  className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    communityMode === 'login'
+                      ? 'bg-surface-lowest text-navy shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  Login
+                </button>
+              </div>
 
-                {import.meta.env.DEV && (
-                  <div className="pt-3 border-t border-outline-variant/40 space-y-2">
-                    <p className="text-[11px] font-medium text-on-surface-variant">
-                      One-click demo sign-in{' '}
-                      <span className="font-mono">(dev only · FindItDemo123!)</span>
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {DEV_DEMO_ACCOUNTS.map((acct) => (
-                        <button
-                          key={acct.email}
-                          type="button"
-                          disabled={submitting}
-                          onClick={() => void handleQuickDemoSignIn(acct.email)}
-                          className="px-3 py-1.5 rounded-lg bg-surface-low border border-outline-variant/60 text-xs font-semibold text-navy hover:border-cobalt hover:bg-cobalt-soft/40 hover:text-cobalt transition-colors cursor-pointer disabled:opacity-60"
-                        >
-                          {devLoginEmail === acct.email ? 'Signing in...' : acct.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </form>
-            ) : tab === 'register' ? (
-              <form onSubmit={handleRegisterSubmit} noValidate className="space-y-4">
-                <div>
-                  <h2 className="text-xl font-display font-bold text-navy">
-                    Create Community Account
-                  </h2>
-                  <p className="text-xs text-on-surface-variant mt-1">
-                    Register with an allowed institution email to verify membership.
-                  </p>
-                </div>
-
-                <input
-                  type="text"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  autoComplete="off"
-                  value={honeypot}
-                  onChange={(e) => setHoneypot(e.target.value)}
-                  className="hidden"
-                />
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {communityMode === 'register' ? (
+                <form onSubmit={handleRegister} noValidate className="space-y-4">
                   <div>
-                    <label htmlFor="reg-name" className="block text-xs font-semibold text-on-surface mb-1">
+                    <label
+                      htmlFor="join-fullname"
+                      className="block text-xs font-semibold text-on-surface mb-1"
+                    >
                       Full Name
                     </label>
                     <input
-                      id="reg-name"
+                      id="join-fullname"
                       type="text"
                       autoComplete="name"
+                      autoFocus
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      aria-invalid={Boolean(fieldErrors.fullName)}
-                      placeholder="e.g., Maya Patel"
-                      className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg"
+                      placeholder="Enter your full name"
+                      className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
                     />
                     {fieldErrors.fullName && (
                       <p role="alert" className="text-xs text-crimson mt-1">
@@ -945,369 +446,347 @@ export const LoginView: React.FC = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="reg-community" className="block text-xs font-semibold text-on-surface mb-1">
-                      Community Workspace
+                    <label
+                      htmlFor="join-email"
+                      className="block text-xs font-semibold text-on-surface mb-1"
+                    >
+                      Gmail / Email Address
+                    </label>
+                    <input
+                      id="join-email"
+                      type="email"
+                      autoComplete="email"
+                      value={regEmail}
+                      onChange={(e) => setRegEmail(e.target.value)}
+                      placeholder="yourname@gmail.com"
+                      className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
+                    />
+                    {fieldErrors.email && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.email}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="join-password"
+                      className="block text-xs font-semibold text-on-surface mb-1"
+                    >
+                      Password
                     </label>
                     <div className="relative">
-                      <Building2 className="w-4 h-4 text-cobalt absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <select
-                        id="reg-community"
-                        value={effectiveCommunityId}
-                        disabled={communitiesLoading || communities.length === 0}
-                        onChange={(e) => setCommunityId(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
-                      >
-                        {communities.length === 0 ? (
-                          <option value="">
-                            {communitiesLoading
-                              ? 'Loading communities...'
-                              : backendError
-                                ? 'Backend offline — click Retry'
-                                : 'No active communities available yet'}
-                          </option>
-                        ) : (
-                          communities.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name}
-                            </option>
-                          ))
-                        )}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="reg-email" className="block text-xs font-semibold text-on-surface mb-1">
-                    Gmail / Email Address
-                  </label>
-                  <input
-                    id="reg-email"
-                    type="email"
-                    autoComplete="email"
-                    value={regEmail}
-                    onChange={(e) => setRegEmail(e.target.value)}
-                    aria-invalid={Boolean(fieldErrors.email)}
-                    placeholder="yourname@gmail.com"
-                    className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg"
-                  />
-                  {fieldErrors.email && (
-                    <p role="alert" className="text-xs text-crimson mt-1">
-                      {fieldErrors.email}
-                    </p>
-                  )}
-                  {domainHint?.matched ? (
-                    <p className="text-[11px] text-emerald mt-1 font-medium flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>Domain matched: {domainHint.matched.name}</span>
-                    </p>
-                  ) : domainHint &&
-                    !domainHint.matched &&
-                    selectedCommunity?.type !== 'public' &&
-                    domainHint.alternatives.length > 0 ? (
-                    <div className="mt-1.5 p-2 rounded-lg bg-amber-soft/70 text-amber text-[11px] flex flex-wrap items-center justify-between gap-2">
-                      <span>
-                        Not in {selectedCommunity?.shortName}&apos;s allowed domain list.
-                      </span>
+                      <input
+                        id="join-password"
+                        type={showRegPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder="8+ chars, uppercase, lowercase, number"
+                        className="w-full px-3.5 pr-10 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
+                      />
                       <button
                         type="button"
-                        onClick={() => setCommunityId(domainHint.alternatives[0].id)}
-                        className="font-semibold underline text-navy cursor-pointer"
+                        onClick={() => setShowRegPassword((p) => !p)}
+                        aria-label={showRegPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-navy cursor-pointer"
                       >
-                        Switch to {domainHint.alternatives[0].shortName}
+                        {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
-                  ) : selectedCommunity && selectedCommunity.allowedDomains.length > 0 ? (
-                    <p className="text-[11px] text-on-surface-variant mt-1">
-                      Accepted domains: {selectedCommunity.allowedDomains.map((d) => `@${d}`).join(', ')}
-                    </p>
-                  ) : null}
-                </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5">
+                      {[
+                        { ok: pwChecks.length, label: '8+ chars' },
+                        { ok: pwChecks.upper, label: 'Uppercase' },
+                        { ok: pwChecks.lower, label: 'Lowercase' },
+                        { ok: pwChecks.number, label: 'Number' },
+                      ].map((item) => (
+                        <span
+                          key={item.label}
+                          className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                            item.ok ? 'text-emerald' : 'text-on-surface-variant'
+                          }`}
+                        >
+                          {item.ok ? <Check className="w-3 h-3" /> : <X className="w-3 h-3 opacity-60" />}
+                          <span>{item.label}</span>
+                        </span>
+                      ))}
+                    </div>
+                    {fieldErrors.password && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.password}
+                      </p>
+                    )}
+                  </div>
 
-                <div>
-                  <label htmlFor="reg-phone" className="block text-xs font-semibold text-on-surface mb-1">
-                    Phone Number
-                  </label>
-                  <input
-                    id="reg-phone"
-                    type="tel"
-                    autoComplete="tel"
-                    value={regPhoneNumber}
-                    onChange={(e) => setRegPhoneNumber(e.target.value)}
-                    aria-invalid={Boolean(fieldErrors.phoneNumber)}
-                    placeholder="e.g., +91 98765 43210"
-                    className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg"
-                  />
-                  <p className="text-[11px] text-on-surface-variant mt-1">
-                    Private — never displayed publicly to other members.
-                  </p>
-                  {fieldErrors.phoneNumber && (
-                    <p role="alert" className="text-xs text-crimson mt-1">
-                      {fieldErrors.phoneNumber}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="reg-password" className="block text-xs font-semibold text-on-surface mb-1">
-                    Password
-                  </label>
-                  <div className="relative">
+                  <div>
+                    <label
+                      htmlFor="join-confirm-password"
+                      className="block text-xs font-semibold text-on-surface mb-1"
+                    >
+                      Confirm Password
+                    </label>
                     <input
-                      id="reg-password"
+                      id="join-confirm-password"
                       type={showRegPassword ? 'text' : 'password'}
                       autoComplete="new-password"
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                      aria-invalid={Boolean(fieldErrors.password)}
-                      placeholder="8+ chars, uppercase, lowercase, and number"
-                      className="w-full px-3.5 pr-10 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg"
+                      value={regConfirmPassword}
+                      onChange={(e) => setRegConfirmPassword(e.target.value)}
+                      placeholder="Re-enter your password"
+                      className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowRegPassword((prev) => !prev)}
-                      aria-label={showRegPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-navy cursor-pointer"
-                    >
-                      {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                    {fieldErrors.confirmPassword && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.confirmPassword}
+                      </p>
+                    )}
                   </div>
-                  <PasswordChecklist password={regPassword} />
-                  {fieldErrors.password && (
+
+                  {error && (
+                    <div role="alert" className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-semibold">
+                      {error}
+                    </div>
+                  )}
+                  {successMsg && (
+                    <div className="p-3 rounded-lg bg-emerald-soft text-emerald text-xs font-semibold flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>{successMsg}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-2.5 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    {submitting ? 'Creating Account...' : 'Create Account'}
+                  </button>
+
+                  <p className="text-[11px] text-center text-on-surface-variant">
+                    By creating an account, you agree to FindIt&apos;s Privacy Notice (v1.2). Your
+                    email is never displayed publicly.
+                  </p>
+                </form>
+              ) : (
+                <form onSubmit={handleMemberLogin} noValidate className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="member-login-email"
+                      className="block text-xs font-semibold text-on-surface mb-1"
+                    >
+                      Gmail / Email
+                    </label>
+                    <input
+                      id="member-login-email"
+                      type="email"
+                      autoComplete="email"
+                      autoFocus
+                      value={memberEmail}
+                      onChange={(e) => setMemberEmail(e.target.value)}
+                      placeholder="yourname@gmail.com"
+                      className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
+                    />
+                    {fieldErrors.memberEmail && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.memberEmail}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="member-login-password"
+                      className="block text-xs font-semibold text-on-surface mb-1"
+                    >
+                      Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="member-login-password"
+                        type={showMemberPassword ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        value={memberPassword}
+                        onChange={(e) => setMemberPassword(e.target.value)}
+                        placeholder="Enter your password"
+                        className="w-full px-3.5 pr-10 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowMemberPassword((p) => !p)}
+                        aria-label={showMemberPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-navy cursor-pointer"
+                      >
+                        {showMemberPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                    {fieldErrors.memberPassword && (
+                      <p role="alert" className="text-xs text-crimson mt-1">
+                        {fieldErrors.memberPassword}
+                      </p>
+                    )}
+                  </div>
+
+                  {error && (
+                    <div role="alert" className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-semibold">
+                      {error}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-2.5 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    {submitting ? 'Logging in...' : 'Login'}
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
+          {panel === 'admin' && (
+            <div className="w-full max-w-md mx-auto bg-surface-lowest border border-outline-variant/60 rounded-2xl shadow-sm p-6 sm:p-8 space-y-5">
+              <button
+                type="button"
+                onClick={() => {
+                  clearFeedback();
+                  setPanel('select');
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant hover:text-navy cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-navy text-white flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h1 className="text-xl font-display font-bold text-navy">Admin Login</h1>
+                  <p className="text-xs text-on-surface-variant">
+                    Authorized administrator access only.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleAdminLogin} noValidate className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="admin-login-email"
+                    className="block text-xs font-semibold text-on-surface mb-1"
+                  >
+                    Admin Email
+                  </label>
+                  <input
+                    id="admin-login-email"
+                    type="email"
+                    autoComplete="email"
+                    autoFocus
+                    value={adminEmail}
+                    onChange={(e) => setAdminEmail(e.target.value)}
+                    placeholder="Enter admin email"
+                    className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
+                  />
+                  {fieldErrors.adminEmail && (
                     <p role="alert" className="text-xs text-crimson mt-1">
-                      {fieldErrors.password}
+                      {fieldErrors.adminEmail}
                     </p>
                   )}
                 </div>
 
                 <div>
                   <label
-                    htmlFor="reg-confirm-password"
+                    htmlFor="admin-login-password"
                     className="block text-xs font-semibold text-on-surface mb-1"
                   >
-                    Confirm Password
+                    Password
                   </label>
-                  <input
-                    id="reg-confirm-password"
-                    type={showRegPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={regConfirmPassword}
-                    onChange={(e) => setRegConfirmPassword(e.target.value)}
-                    aria-invalid={Boolean(fieldErrors.confirmPassword)}
-                    placeholder="Re-enter your password"
-                    className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg"
-                  />
-                  {fieldErrors.confirmPassword && (
-                    <p role="alert" className="text-xs text-crimson mt-1">
-                      {fieldErrors.confirmPassword}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="flex items-start gap-2.5 text-xs text-on-surface-variant cursor-pointer">
+                  <div className="relative">
                     <input
-                      type="checkbox"
-                      checked={consentAccepted}
-                      onChange={(e) => setConsentAccepted(e.target.checked)}
-                      aria-invalid={Boolean(fieldErrors.consentAccepted)}
-                      className="mt-0.5 rounded border-outline-variant text-cobalt focus:ring-cobalt"
+                      id="admin-login-password"
+                      type={showAdminPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={adminPassword}
+                      onChange={(e) => setAdminPassword(e.target.value)}
+                      placeholder="Enter admin password"
+                      className="w-full px-3.5 pr-10 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-cobalt"
                     />
-                    <span>
-                      I consent to FindIt&apos;s privacy notice (v1.2), EXIF photo stripping, and
-                      community retention policies.
-                    </span>
-                  </label>
-                  {fieldErrors.consentAccepted && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAdminPassword((p) => !p)}
+                      aria-label={showAdminPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-navy cursor-pointer"
+                    >
+                      {showAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {fieldErrors.adminPassword && (
                     <p role="alert" className="text-xs text-crimson mt-1">
-                      {fieldErrors.consentAccepted}
+                      {fieldErrors.adminPassword}
                     </p>
                   )}
                 </div>
 
-                {authError && (
-                  <div
-                    role="alert"
-                    className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-semibold space-y-2"
-                  >
-                    <p>{authError}</p>
-                    {authErrorCode === 'EMAIL_ALREADY_REGISTERED' && (
-                      <div className="flex flex-wrap gap-3 pt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEmail(regEmail);
-                            setTab('login');
-                            clearFeedback();
-                          }}
-                          className="underline font-bold cursor-pointer"
-                        >
-                          Sign In Instead
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setResetEmail(regEmail);
-                            setTab('forgot');
-                            clearFeedback();
-                          }}
-                          className="underline font-bold cursor-pointer"
-                        >
-                          Reset Password
-                        </button>
-                      </div>
-                    )}
+                {error && (
+                  <div role="alert" className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-semibold">
+                    {error}
                   </div>
                 )}
 
                 <button
                   type="submit"
-                  disabled={submitting || communitiesLoading}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
+                  disabled={submitting}
+                  className="w-full py-2.5 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  <span>{submitting ? 'Creating account...' : 'Create Account & Send Verification'}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  {submitting ? 'Signing in...' : 'Admin Login'}
                 </button>
               </form>
-            ) : (
-              <div className="space-y-4">
-                <div>
-                  <h2 className="text-xl font-display font-bold text-navy flex items-center gap-2">
-                    <KeyRound className="w-5 h-5 text-cobalt" />
-                    <span>Reset Your Password</span>
-                  </h2>
-                  <p className="text-xs text-on-surface-variant mt-1">
-                    Request a single-use reset link (valid 60 minutes). Resetting invalidates all
-                    active sessions.
-                  </p>
-                </div>
+            </div>
+          )}
 
-                {resetStage === 'request' ? (
-                  <form onSubmit={handleForgotSubmit} noValidate className="space-y-4">
-                    <div>
-                      <label htmlFor="reset-email" className="block text-xs font-semibold text-on-surface mb-1">
-                        Registered Email Address
-                      </label>
-                      <input
-                        id="reset-email"
-                        type="email"
-                        value={resetEmail}
-                        onChange={(e) => setResetEmail(e.target.value)}
-                        aria-invalid={Boolean(fieldErrors.resetEmail)}
-                        placeholder="you@university.edu"
-                        className="w-full px-3.5 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg"
-                      />
-                      {fieldErrors.resetEmail && (
-                        <p role="alert" className="text-xs text-crimson mt-1">
-                          {fieldErrors.resetEmail}
-                        </p>
-                      )}
-                    </div>
-                    {authError && (
-                      <div role="alert" className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-semibold">
-                        {authError}
-                      </div>
-                    )}
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="w-full py-2.5 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt cursor-pointer disabled:opacity-60"
-                    >
-                      {submitting ? 'Sending...' : 'Send Password Reset Link'}
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleResetSubmit} noValidate className="space-y-4">
-                    {authNotice && (
-                      <div className="p-3 rounded-lg bg-emerald-soft text-emerald text-xs font-semibold">
-                        {authNotice}
-                      </div>
-                    )}
-                    <div>
-                      <label htmlFor="reset-token" className="block text-xs font-semibold text-on-surface mb-1">
-                        Reset Token
-                      </label>
-                      <input
-                        id="reset-token"
-                        type="text"
-                        value={resetToken}
-                        onChange={(e) => setResetToken(e.target.value)}
-                        aria-invalid={Boolean(fieldErrors.resetToken)}
-                        placeholder="Paste single-use reset token"
-                        className="w-full px-3.5 py-2.5 text-sm font-mono bg-surface border border-outline-variant rounded-lg"
-                      />
-                      {fieldErrors.resetToken && (
-                        <p role="alert" className="text-xs text-crimson mt-1">
-                          {fieldErrors.resetToken}
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <label htmlFor="new-password" className="block text-xs font-semibold text-on-surface mb-1">
-                        New Password
-                      </label>
-                      <div className="relative">
-                        <input
-                          id="new-password"
-                          type={showNewPassword ? 'text' : 'password'}
-                          value={newPassword}
-                          onChange={(e) => setNewPassword(e.target.value)}
-                          aria-invalid={Boolean(fieldErrors.newPassword)}
-                          placeholder="8+ chars, uppercase, lowercase, and number"
-                          className="w-full px-3.5 pr-10 py-2.5 text-sm bg-surface border border-outline-variant rounded-lg"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowNewPassword((prev) => !prev)}
-                          aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-navy cursor-pointer"
-                        >
-                          {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                      <PasswordChecklist password={newPassword} />
-                      {fieldErrors.newPassword && (
-                        <p role="alert" className="text-xs text-crimson mt-1">
-                          {fieldErrors.newPassword}
-                        </p>
-                      )}
-                    </div>
-                    {authError && (
-                      <div role="alert" className="p-3 rounded-lg bg-crimson-soft text-crimson text-xs font-semibold">
-                        {authError}
-                      </div>
-                    )}
-                    <div className="flex gap-2">
-                      <button
-                        type="submit"
-                        disabled={submitting}
-                        className="flex-1 py-2.5 px-4 bg-navy text-white text-sm font-semibold rounded-lg hover:bg-cobalt cursor-pointer disabled:opacity-60"
-                      >
-                        {submitting ? 'Updating...' : 'Set New Password'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setResetStage('request');
-                          clearFeedback();
-                        }}
-                        className="px-4 py-2.5 border border-outline-variant text-xs font-semibold rounded-lg cursor-pointer"
-                      >
-                        Back
-                      </button>
-                    </div>
-                  </form>
+          {panel === 'verify' && (
+            <div className="w-full max-w-md mx-auto bg-surface-lowest border border-outline-variant/60 rounded-2xl shadow-sm p-6 sm:p-8 space-y-4">
+              <h1 className="text-xl font-display font-bold text-navy">Verify Your Email</h1>
+              <p className="text-xs text-on-surface-variant">
+                Enter the verification token sent to{' '}
+                <strong className="text-navy">{pendingEmail}</strong>.
+              </p>
+              <form onSubmit={handleVerify} className="space-y-4">
+                <input
+                  type="text"
+                  value={verificationToken}
+                  onChange={(e) => setVerificationToken(e.target.value)}
+                  placeholder="Verification token"
+                  className="w-full px-3.5 py-2.5 text-sm font-mono bg-surface border border-outline-variant rounded-lg"
+                />
+                {successMsg && (
+                  <p className="p-2.5 rounded-lg bg-emerald-soft text-emerald text-xs font-semibold">
+                    {successMsg}
+                  </p>
                 )}
-              </div>
-            )}
-          </section>
+                {error && (
+                  <p role="alert" className="p-2.5 rounded-lg bg-crimson-soft text-crimson text-xs font-semibold">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-2.5 bg-emerald text-white text-sm font-semibold rounded-lg cursor-pointer disabled:opacity-60"
+                >
+                  {submitting ? 'Verifying...' : 'Verify & Continue'}
+                </button>
+              </form>
+            </div>
+          )}
         </div>
       </main>
 
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 max-w-sm bg-navy text-white px-4 py-3 rounded-xl shadow-lg border border-white/10 text-sm font-medium"
+          className="fixed bottom-5 right-5 z-50 max-w-sm bg-navy text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium"
         >
           {toast}
         </div>

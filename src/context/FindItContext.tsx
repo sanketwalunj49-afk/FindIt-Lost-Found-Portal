@@ -453,7 +453,7 @@ function loadInitialState(): PersistedState {
 
 export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(loadInitialState);
-  const [screen, setScreenState] = useState<ScreenId>('landing');
+  const [screen, setScreenState] = useState<ScreenId>('login');
   const [selectedItemId, setSelectedItemId] = useState<string | null>('item-101');
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>('thread-1');
   const [toast, setToast] = useState<string | null>(null);
@@ -570,7 +570,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
 
     if (!window.location.hash || window.location.hash === '#/' || window.location.hash === '#') {
-      window.history.replaceState(null, '', '#/landing');
+      window.history.replaceState(null, '', '#/login');
     } else {
       parseHash(window.location.hash);
     }
@@ -981,7 +981,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setMemberships(res.data.memberships);
         await loadCommunities();
         setScreen(resolvePostAuthScreen(res.data.user));
-        showToast(`Welcome to FindIt, ${res.data.user.displayName}! Your account is active.`);
+        showToast(`Registration Successful! Welcome to FindIt, ${res.data.user.displayName}.`);
         return {
           ok: true,
           autoActivated: true,

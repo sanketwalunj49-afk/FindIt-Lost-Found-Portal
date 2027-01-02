@@ -143,17 +143,21 @@ export class AuthService {
     }
 
     const matched = domain ? await this.communityRepo.findCommunityByDomain(domain) : null;
-    if (!matched || matched.status !== 'active') {
-      const publicNote =
-        publicNames.length > 0 ? ` You may register under ${publicNames.join(' or ')}.` : '';
-      throw new BadRequestError(
-        `No active private community matches "@${domain}".${publicNote}`,
-        { alternatives: publicNames },
-        'DOMAIN_NOT_ALLOWED'
-      );
+    if (matched && matched.status === 'active') {
+      return matched;
     }
 
-    return matched;
+    // Fallback to the active public community so personal emails (@gmail.com, etc.) can join seamlessly
+    const publicCommunity = await CommunityModel.findOne({ type: 'public', status: 'active' });
+    if (publicCommunity) {
+      return publicCommunity;
+    }
+
+    throw new BadRequestError(
+      `No active community is available for "@${domain}".`,
+      { alternatives: publicNames },
+      'DOMAIN_NOT_ALLOWED'
+    );
   }
 
   private async buildSessionContext(
