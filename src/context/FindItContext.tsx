@@ -7,6 +7,14 @@ import {
   setUnauthorizedHandler,
 } from '../api/client';
 import { communitiesApi } from '../api/communitiesApi';
+import { dropOffPointsApi, itemsApi, type ApiItemDTO } from '../api/itemsApi';
+import {
+  claimsApi,
+  discoveryApi,
+  messagesApi,
+  moderationApi,
+  notificationsApi,
+} from '../api/module4Api';
 import { usersApi } from '../api/usersApi';
 import {
   ASSET_IMAGES,
@@ -51,6 +59,57 @@ import {
   findCandidateMatches,
   isSensitiveCategory,
 } from '../utils/matching';
+
+const MONGO_ID_RE = /^[0-9a-f]{24}$/i;
+
+function computeFuzzedMapCoords(seed: string): { xPct: number; yPct: number } {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return {
+    xPct: 16 + (hash % 68),
+    yPct: 20 + ((hash >> 8) % 60),
+  };
+}
+
+function mapApiItemToItemReport(dto: ApiItemDTO): ItemReport {
+  const mediaUrls = dto.media.map((m) => m.url).filter((u): u is string => Boolean(u));
+  return {
+    id: dto.id,
+    code: dto.code,
+    communityId: dto.communityId,
+    type: dto.type,
+    title: dto.title,
+    category: dto.category,
+    isSensitive: dto.isSensitive,
+    publicDescription: dto.publicDescription,
+    privateIdentifyingDetail: dto.privateIdentifyingDetail ?? undefined,
+    verificationQuestion: dto.verificationQuestion ?? undefined,
+    dateOccurred: dto.dateOccurred,
+    locationZone: dto.locationZone,
+    approxDistanceKm: 0.4,
+    fuzzedCoords: computeFuzzedMapCoords(dto.code || dto.id),
+    storageMethod: dto.storageMethod ?? undefined,
+    dropOffPointId: dto.dropOffPointId ?? undefined,
+    photos: mediaUrls.length > 0 ? mediaUrls : [ASSET_IMAGES.bottle],
+    exifStripped: dto.exifStripped,
+    reporterId: dto.reporterId,
+    reporterDisplayName: dto.reporterDisplayName,
+    status: dto.status,
+    adminVerified: dto.adminVerified,
+    custodianName: dto.custodianName ?? undefined,
+    flagCount: dto.flagCount,
+    flaggedBy: [],
+    estimatedValue: dto.estimatedValue ?? undefined,
+    version: dto.version,
+    renewCount: dto.renewCount,
+    statusHistory: dto.statusHistory,
+    createdAt: dto.createdAt,
+    updatedAt: dto.updatedAt,
+    expiresAt: dto.expiresAt,
+  };
+}
 
 const STORAGE_KEY = 'findit_portal_state_v1';
 const RETURN_SCREEN_KEY = 'findit_return_to_screen';
@@ -214,6 +273,7 @@ interface FindItContextValue {
     fieldErrors?: Record<string, string>;
   }>;
   refreshAdminData: () => Promise<void>;
+  refreshCommunityData: () => Promise<void>;
 
   // Community-scoped collections
   communityItems: ItemReport[];
@@ -407,6 +467,15 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [activeCommunityState, setActiveCommunityState] = useState<Community | null>(null);
   const [communityMembers, setCommunityMembers] = useState<CommunityMember[]>([]);
   const [backendAuditLogs, setBackendAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [backendItems, setBackendItems] = useState<ItemReport[] | null>(null);
+  const [backendDropOffPoints, setBackendDropOffPoints] = useState<DropOffPoint[] | null>(null);
+  const [backendClaims, setBackendClaims] = useState<Claim[] | null>(null);
+  const [backendThreads, setBackendThreads] = useState<MessageThread[] | null>(null);
+  const [backendNotifications, setBackendNotifications] = useState<NotificationItem[] | null>(null);
+  const [backendModerationCases, setBackendModerationCases] = useState<ModerationCase[] | null>(
+    null
+  );
+  const [backendSavedSearches, setBackendSavedSearches] = useState<SavedSearch[] | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [communitiesLoading, setCommunitiesLoading] = useState<boolean>(false);
   const [backendError, setBackendError] = useState<string | null>(null);
@@ -538,6 +607,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setBackendAuditLogs([]);
       setBlockedUsers([]);
       setUserHistory(null);
+      clearBackendCommunityData();
       setScreenState('login');
       showToast('Your session expired. Please sign in again.');
     });
@@ -593,6 +663,159 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [loadCommunities]);
 
   const activeCommunity = activeCommunityState || communities[0] || EMPTY_COMMUNITY;
+
+  const clearBackendCommunityData = useCallback(() => {
+    setBackendItems(null);
+    setBackendDropOffPoints(null);
+    setBackendClaims(null);
+    setBackendThreads(null);
+    setBackendNotifications(null);
+    setBackendModerationCases(null);
+    setBackendSavedSearches(null);
+  }, []);
+
+  const refreshCommunityData = useCallback(async () => {
+    if (!currentUser || !activeCommunity.id || !MONGO_ID_RE.test(activeCommunity.id)) {
+      clearBackendCommunityData();
+      return;
+    }
+
+    const isAdmin = currentUser.role === 'admin' || currentUser.role === 'super_admin';
+    const [
+      feedItemsRes,
+      myItemsRes,
+      dropOffRes,
+      claimsRes,
+      threadsRes,
+      notifsRes,
+      savedRes,
+      modRes,
+    ] = await Promise.allSettled([
+      itemsApi.list({ limit: 50 }),
+      itemsApi.list({ mine: true, limit: 50 }),
+      dropOffPointsApi.list(false),
+      claimsApi.list(),
+      messagesApi.listThreads(),
+      notificationsApi.list(50),
+      discoveryApi.listSavedSearches(),
+      isAdmin ? moderationApi.listCases() : Promise.resolve([]),
+    ]);
+
+    if (feedItemsRes.status === 'fulfilled' || myItemsRes.status === 'fulfilled') {
+      const merged = new Map<string, ItemReport>();
+      for (const res of [feedItemsRes, myItemsRes]) {
+        if (res.status === 'fulfilled') {
+          for (const dto of res.value.items) {
+            merged.set(dto.id, mapApiItemToItemReport(dto));
+          }
+        }
+      }
+      setBackendItems(
+        Array.from(merged.values()).sort(
+          (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+        )
+      );
+    }
+
+    if (dropOffRes.status === 'fulfilled') {
+      setBackendDropOffPoints(dropOffRes.value);
+    }
+
+    if (claimsRes.status === 'fulfilled') {
+      setBackendClaims(
+        claimsRes.value.map((c) => ({
+          id: c.id,
+          communityId: c.communityId,
+          itemId: c.itemId,
+          finderId: c.finderId,
+          claimantId: c.claimantId,
+          claimantDisplayName: c.claimantDisplayName,
+          answerToQuestion: c.answerToQuestion ?? '',
+          uniqueIdentifierDesc: c.uniqueIdentifierDesc ?? '',
+          status: (c.status === 'Needs More Proof' ? 'Requested' : c.status) as ClaimStatus,
+          resubmitCount: c.resubmissionCount,
+          decisionReason: c.decisionReason ?? undefined,
+          scheduledHandover:
+            c.handoverPlace && c.handoverTime
+              ? {
+                  place: c.handoverPlace,
+                  dateTime: c.handoverTime,
+                  proposedBy: '',
+                }
+              : undefined,
+          finderConfirmedHandover: c.finderConfirmedHandover,
+          ownerConfirmedHandover: c.ownerConfirmedHandover,
+          threadId: c.threadId ?? undefined,
+          createdAt: c.createdAt,
+          updatedAt: c.updatedAt,
+        }))
+      );
+    }
+
+    if (threadsRes.status === 'fulfilled') {
+      setBackendThreads(
+        threadsRes.value.map((t) => ({
+          id: t.id,
+          communityId: t.communityId,
+          itemId: t.itemId,
+          itemCode: t.itemCode,
+          itemTitle: t.itemTitle,
+          claimId: t.claimId,
+          finderId: t.finderId,
+          finderDisplayName: t.finderDisplayName,
+          claimantId: t.claimantId,
+          claimantDisplayName: t.claimantDisplayName,
+          adminEscalated: t.adminEscalated,
+          closed: t.closed,
+          unreadCount: 0,
+          lastMessageAt: t.lastMessageAt,
+          updatedAt: t.lastMessageAt,
+        }))
+      );
+    }
+
+    if (notifsRes.status === 'fulfilled') {
+      setBackendNotifications(
+        notifsRes.value.notifications.map((n) => ({
+          id: n.id,
+          communityId: n.communityId,
+          userId: currentUser.id,
+          category: n.category === 'moderation' ? 'status' : n.category,
+          title: n.title,
+          body: n.body,
+          itemId: n.itemId ?? undefined,
+          threadId: n.threadId ?? undefined,
+          read: n.read,
+          createdAt: n.createdAt,
+        }))
+      );
+    }
+
+    if (savedRes.status === 'fulfilled') {
+      setBackendSavedSearches(savedRes.value);
+    }
+
+    if (isAdmin && modRes.status === 'fulfilled') {
+      setBackendModerationCases(
+        modRes.value.map((m) => ({
+          id: m.id,
+          communityId: activeCommunity.id,
+          targetType: m.targetType as ModerationCase['targetType'],
+          targetId: m.targetId,
+          targetTitle: m.targetTitle,
+          reporterDisplayName: m.reporterDisplayName,
+          reason: m.reason,
+          status: m.status as ModerationCase['status'],
+          resolutionNote: m.resolutionNote ?? undefined,
+          createdAt: m.createdAt,
+        }))
+      );
+    }
+  }, [currentUser, activeCommunity.id, clearBackendCommunityData]);
+
+  useEffect(() => {
+    void refreshCommunityData();
+  }, [refreshCommunityData]);
 
   const refreshAdminData = useCallback(async () => {
     if (!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'super_admin')) {
@@ -693,6 +916,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setBackendAuditLogs([]);
     setBlockedUsers([]);
     setUserHistory(null);
+    clearBackendCommunityData();
     try {
       sessionStorage.removeItem(RETURN_SCREEN_KEY);
     } catch {
@@ -713,6 +937,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setBackendAuditLogs([]);
     setBlockedUsers([]);
     setUserHistory(null);
+    clearBackendCommunityData();
     try {
       sessionStorage.removeItem(RETURN_SCREEN_KEY);
     } catch {
@@ -953,53 +1178,70 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [activeCommunity.id, activeCommunity.slug]
   );
 
-  // Multi-tenant isolation filter: EVERY tenant read scopes strictly by activeCommunity
+  // Multi-tenant isolation filter: prefer live MongoDB records when authenticated
   const communityItems = useMemo(
-    () => state.items.filter((i) => matchesActiveCommunity(i.communityId)),
-    [state.items, matchesActiveCommunity]
+    () =>
+      backendItems !== null
+        ? backendItems.filter((i) => matchesActiveCommunity(i.communityId))
+        : state.items.filter((i) => matchesActiveCommunity(i.communityId)),
+    [backendItems, state.items, matchesActiveCommunity]
   );
 
   const communityDropOffPoints = useMemo(
-    () => state.dropOffPoints.filter((d) => matchesActiveCommunity(d.communityId)),
-    [state.dropOffPoints, matchesActiveCommunity]
+    () =>
+      backendDropOffPoints !== null
+        ? backendDropOffPoints.filter((d) => matchesActiveCommunity(d.communityId))
+        : state.dropOffPoints.filter((d) => matchesActiveCommunity(d.communityId)),
+    [backendDropOffPoints, state.dropOffPoints, matchesActiveCommunity]
   );
 
   const communityClaims = useMemo(
-    () => state.claims.filter((c) => matchesActiveCommunity(c.communityId)),
-    [state.claims, matchesActiveCommunity]
+    () =>
+      backendClaims !== null
+        ? backendClaims.filter((c) => matchesActiveCommunity(c.communityId))
+        : state.claims.filter((c) => matchesActiveCommunity(c.communityId)),
+    [backendClaims, state.claims, matchesActiveCommunity]
   );
 
   const communityThreads = useMemo(() => {
     if (!currentUser) return [];
-    return state.threads.filter((t) => {
+    const source = backendThreads !== null ? backendThreads : state.threads;
+    return source.filter((t) => {
       if (!matchesActiveCommunity(t.communityId)) return false;
       if (currentUser.role === 'admin' || currentUser.role === 'super_admin') {
         return t.finderId === currentUser.id || t.claimantId === currentUser.id || t.adminEscalated;
       }
       return t.finderId === currentUser.id || t.claimantId === currentUser.id;
     });
-  }, [state.threads, matchesActiveCommunity, currentUser]);
+  }, [backendThreads, state.threads, matchesActiveCommunity, currentUser]);
 
   const communityNotifications = useMemo(() => {
     if (!currentUser) return [];
-    return state.notifications.filter(
+    const source = backendNotifications !== null ? backendNotifications : state.notifications;
+    return source.filter(
       (n) =>
         matchesActiveCommunity(n.communityId) &&
         (n.userId === currentUser.id || currentUser.role !== 'member')
     );
-  }, [state.notifications, matchesActiveCommunity, currentUser]);
+  }, [backendNotifications, state.notifications, matchesActiveCommunity, currentUser]);
 
   const communityModerationCases = useMemo(
-    () => state.moderationCases.filter((m) => matchesActiveCommunity(m.communityId)),
-    [state.moderationCases, matchesActiveCommunity]
+    () =>
+      backendModerationCases !== null
+        ? backendModerationCases.filter((m) => matchesActiveCommunity(m.communityId))
+        : state.moderationCases.filter((m) => matchesActiveCommunity(m.communityId)),
+    [backendModerationCases, state.moderationCases, matchesActiveCommunity]
   );
 
   // Strictly backend-persisted audit logs (no mock fallback)
   const communityAuditLogs = backendAuditLogs;
 
   const communitySavedSearches = useMemo(
-    () => state.savedSearches.filter((s) => matchesActiveCommunity(s.communityId)),
-    [state.savedSearches, matchesActiveCommunity]
+    () =>
+      backendSavedSearches !== null
+        ? backendSavedSearches.filter((s) => matchesActiveCommunity(s.communityId))
+        : state.savedSearches.filter((s) => matchesActiveCommunity(s.communityId)),
+    [backendSavedSearches, state.savedSearches, matchesActiveCommunity]
   );
 
   const allMatchesForUser = useMemo(() => {
@@ -1149,6 +1391,18 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const updateItemStatus = (itemId: string, status: ItemStatus, note?: string) => {
     if (!currentUser) return;
+    if (MONGO_ID_RE.test(itemId)) {
+      void itemsApi
+        .updateStatus(itemId, status, { note })
+        .then(() => {
+          void refreshCommunityData();
+          showToast(`Item status updated to ${status}`);
+        })
+        .catch((err) => {
+          showToast(err instanceof ApiClientError ? err.message : 'Unable to update item status.');
+        });
+      return;
+    }
     const nowIso = new Date().toISOString();
     setState((prev) => ({
       ...prev,
@@ -1176,6 +1430,25 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const deleteItemReport: FindItContextValue['deleteItemReport'] = (itemId) => {
     if (!currentUser) return { ok: false, error: 'Unauthorized.' };
+    if (MONGO_ID_RE.test(itemId)) {
+      const target = communityItems.find((i) => i.id === itemId);
+      if (!target) return { ok: false, error: 'Item not found.' };
+      if (target.reporterId !== currentUser.id && currentUser.role === 'member') {
+        return { ok: false, error: '403: Only the item owner or admin can remove this post.' };
+      }
+      setBackendItems((prev) => (prev ? prev.filter((i) => i.id !== itemId) : prev));
+      void itemsApi
+        .remove(itemId)
+        .then(() => {
+          void refreshCommunityData();
+          showToast('Report removed from community feed.');
+        })
+        .catch((err) => {
+          void refreshCommunityData();
+          showToast(err instanceof ApiClientError ? err.message : 'Could not delete report.');
+        });
+      return { ok: true };
+    }
     const item = state.items.find((i) => i.id === itemId);
     if (!item) return { ok: false, error: 'Item not found.' };
     if (item.reporterId !== currentUser.id && currentUser.role === 'member') {
@@ -1199,6 +1472,18 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const renewItemReport = (itemId: string) => {
+    if (MONGO_ID_RE.test(itemId)) {
+      void itemsApi
+        .renew(itemId)
+        .then(() => {
+          void refreshCommunityData();
+          showToast('Report renewed for another community cycle.');
+        })
+        .catch((err) => {
+          showToast(err instanceof ApiClientError ? err.message : 'Could not renew report.');
+        });
+      return;
+    }
     const newExpiry = new Date(
       Date.now() + activeCommunity.settings.expiryDays * 24 * 60 * 60 * 1000
     ).toISOString();
@@ -1525,6 +1810,18 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const cancelClaim = (claimId: string) => {
     if (!currentUser) return;
+    if (MONGO_ID_RE.test(claimId)) {
+      void claimsApi
+        .cancel(claimId)
+        .then(() => {
+          void refreshCommunityData();
+          showToast('Claim cancelled. Item returned to available status.');
+        })
+        .catch((err) => {
+          showToast(err instanceof ApiClientError ? err.message : 'Could not cancel claim.');
+        });
+      return;
+    }
     const claim = state.claims.find((c) => c.id === claimId);
     if (!claim) return;
     const nowIso = new Date().toISOString();
@@ -2489,6 +2786,7 @@ export const FindItProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     forgotPassword,
     resetPassword,
     refreshAdminData,
+    refreshCommunityData,
     communityItems,
     communityDropOffPoints,
     communityClaims,

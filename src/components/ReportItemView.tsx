@@ -24,6 +24,7 @@ export const ReportItemView: React.FC = () => {
     communityItems,
     communityDropOffPoints,
     createItemReport,
+    refreshCommunityData,
     openItemDetail,
     setScreen,
   } = useFindIt();
@@ -282,6 +283,7 @@ export const ReportItemView: React.FC = () => {
         }));
 
         localStorage.removeItem(DRAFT_KEY);
+        await refreshCommunityData();
         setSubmittedResult({ item: mappedItem, matches: mappedMatches });
       } catch (err) {
         setError(err instanceof ApiClientError ? err.message : 'Could not submit report.');

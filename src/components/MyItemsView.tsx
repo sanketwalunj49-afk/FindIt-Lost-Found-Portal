@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { PlusCircle, RefreshCw, Trash2 } from 'lucide-react';
 import { useFindIt } from '../context/FindItContext';
 import { ItemImage } from './ItemImage';
@@ -17,7 +17,12 @@ export const MyItemsView: React.FC = () => {
     deleteItemReport,
     renewItemReport,
     cancelClaim,
+    refreshCommunityData,
   } = useFindIt();
+
+  useEffect(() => {
+    void refreshCommunityData();
+  }, [refreshCommunityData]);
 
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [actionError, setActionError] = useState<string | null>(null);
